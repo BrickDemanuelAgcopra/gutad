@@ -232,6 +232,13 @@
       "when": 1795792069303,
       "tag": "0032_packaged_goods",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796063270841,
+      "tag": "0033_sms_opt_outs",
+      "breakpoints": true
     }
   ]
 }

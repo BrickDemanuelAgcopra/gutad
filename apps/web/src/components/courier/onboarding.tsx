@@ -9,6 +9,7 @@ import {
 import { api, when } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 import { Alert, Badge, Button, Card, Input, Select, statusTone } from '@/components/ui';
+import { SmsNotice } from '@/components/legal';
 import { CourierDocUpload } from '@/components/courier-docs';
 import { applicationTone, checkTone, humanize, PhotoCapture, StoredPhoto, useCourierAction, type Onboarding, type UploadedPhoto } from './common';
 
@@ -203,6 +204,7 @@ function ProfileStep({ ob, onSaved }: StepProps) {
       <div className="grid gap-2 sm:grid-cols-2">
         <Input label="Legal name (as on your ID)" value={f.legalName} onChange={set('legalName')} />
         <Input label="Phone" type="tel" value={f.phone} onChange={set('phone')} />
+        <SmsNotice courier className="sm:col-span-2" />
         <Input label="Address" value={f.addressLine1} onChange={set('addressLine1')} />
         <Input label="City" value={f.city} onChange={set('city')} />
         <Input label="Postal code" value={f.postalCode} onChange={set('postalCode')} />

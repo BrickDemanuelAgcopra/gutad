@@ -218,6 +218,13 @@ export const notifications = pgTable(
   (t) => [index('notifications_status_idx').on(t.status, t.createdAt)],
 );
 
+/** Numbers (E.164) that opted out of texts; kept after account deletion so they are never texted again. */
+export const smsOptOuts = pgTable('sms_opt_outs', {
+  phone: text('phone').primaryKey(),
+  source: text('source').notNull(), // REPLY (texted STOP) | CARRIER_BLOCK (Twilio error 21610)
+  createdAt: createdAt(),
+});
+
 /** Transactional outbox: domain events committed with business state, relayed by the worker. */
 export const outboxEvents = pgTable(
   'outbox_events',

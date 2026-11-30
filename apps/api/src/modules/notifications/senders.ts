@@ -12,10 +12,16 @@ export function emailHtml(r: Rendered): string {
   return renderEmailHtml(r.email || blocksFromText(r.subject, r.text), { webUrl: cfg.PUBLIC_WEB_URL, supportEmail: cfg.EMAIL_REPLY_TO || 'support@gutad.io', subject: r.subject });
 }
 
-/** Twilio wants E.164; tolerate spaces, dashes and brackets in stored numbers. */
+/** The recipient replied STOP, so Twilio refuses the message (error 21610). Never retried. */
+export class SmsOptedOutError extends Error {}
+
+/** Twilio wants E.164. Drops punctuation; a number without a country code is read as US/Canada (+1) when it is a valid one. */
 export function toE164(phone: string): string {
   const p = phone.trim().replace(/[\s\-().]/g, '');
-  return p.startsWith('00') ? `+${p.slice(2)}` : p;
+  if (p.startsWith('+')) return p;
+  if (p.startsWith('00')) return `+${p.slice(2)}`;
+  const us = /^1?([2-9]\d{2}[2-9]\d{6})$/.exec(p);
+  return us ? `+1${us[1]}` : p;
 }
 
 /**
@@ -102,13 +108,22 @@ export class Senders {
       const params = new URLSearchParams({ To: toE164(to), Body: body });
       if (cfg.TWILIO_MESSAGING_SERVICE_SID) params.set('MessagingServiceSid', cfg.TWILIO_MESSAGING_SERVICE_SID);
       else params.set('From', cfg.TWILIO_FROM);
+      // Twilio must be able to reach the callback, so only a public https API asks for delivery reports.
+      const api = cfg.PUBLIC_API_URL.replace(/\/+$/, '');
+      if (api.startsWith('https://')) params.set('StatusCallback', `${api}/webhooks/twilio/status`);
       const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${cfg.TWILIO_ACCOUNT_SID}/Messages.json`, {
         method: 'POST',
         headers: { Authorization: `Basic ${Buffer.from(`${cfg.TWILIO_ACCOUNT_SID}:${cfg.TWILIO_AUTH_TOKEN}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params,
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-      if (!res.ok) throw new Error(`twilio ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      if (!res.ok) {
+        const text = await res.text();
+        let code: unknown;
+        try { code = (JSON.parse(text) as { code?: number }).code; } catch { /* not JSON */ }
+        if (code === 21610) throw new SmsOptedOutError('Recipient opted out of texts (replied STOP)');
+        throw new Error(`twilio ${res.status}: ${text.slice(0, 300)}`);
+      }
       const j = (await res.json().catch(() => ({}))) as { sid?: string };
       return { provider: 'twilio', id: j.sid };
     }

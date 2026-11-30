@@ -7,6 +7,7 @@ import { loadConfig } from '../../config/config';
 import { AuditService } from '../../core/audit.service';
 import { NotificationsService } from './notifications.service';
 import { emailHtml, Senders } from './senders';
+import { SmsOptOutService, TwilioWebhookController } from './sms-optout';
 import { render, SAMPLE_PAYLOADS } from './templates';
 
 const TestDto = z.object({ channel: z.enum(['EMAIL', 'SMS']), to: z.string().trim().min(3).max(200), template: z.string().max(80).optional() });
@@ -81,5 +82,5 @@ If you received it, ${b.channel === 'EMAIL' ? 'email' : 'SMS'} delivery is worki
 }
 
 @Global()
-@Module({ controllers: [NotificationsController, MessagingAdminController], providers: [NotificationsService, Senders], exports: [NotificationsService] })
+@Module({ controllers: [NotificationsController, MessagingAdminController, TwilioWebhookController], providers: [NotificationsService, Senders, SmsOptOutService], exports: [NotificationsService] })
 export class NotificationsModule {}

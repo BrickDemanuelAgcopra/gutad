@@ -5,7 +5,8 @@ import { locations, notifications, orders, orgMemberships, outboxEvents, reserva
 import { NotifyService } from '../../core/notify.service';
 import { JwtPayload } from '../../common/auth';
 import { render } from './templates';
-import { Senders, type PushOptions } from './senders';
+import { Senders, SmsOptedOutError, type PushOptions } from './senders';
+import { SmsOptOutService } from './sms-optout';
 
 /**
  * 23 — turns domain events (outbox) into deduplicated, consent-aware notifications, then delivers them.
@@ -15,7 +16,7 @@ import { Senders, type PushOptions } from './senders';
 export class NotificationsService {
   private readonly log = new Logger(NotificationsService.name);
 
-  constructor(@Inject(DB) private readonly db: Db, private readonly notify: NotifyService, private readonly senders: Senders) {}
+  constructor(@Inject(DB) private readonly db: Db, private readonly notify: NotifyService, private readonly senders: Senders, private readonly optOuts: SmsOptOutService) {}
 
   /** In-app inbox for the current user. */
   async inbox(user: JwtPayload) {
@@ -195,6 +196,10 @@ export class NotificationsService {
       const [claimed] = await this.db.update(notifications).set({ status: 'SENDING' }).where(and(eq(notifications.id, row.id), eq(notifications.status, 'QUEUED'))).returning();
       if (!claimed) continue;
       try {
+        if (row.channel === 'SMS' && (await this.optOuts.isOptedOut(row.recipient))) {
+          await this.db.update(notifications).set({ status: 'SUPPRESSED', error: 'Recipient opted out of texts' }).where(eq(notifications.id, row.id));
+          continue;
+        }
         const r = render(row.template, row.payload as Record<string, unknown>, { recipient: row.recipient });
         if (row.channel === 'EMAIL') await this.senders.email(row.recipient, r);
         else if (row.channel === 'SMS') await this.senders.sms(row.recipient, r);
@@ -202,7 +207,9 @@ export class NotificationsService {
         await this.db.update(notifications).set({ status: 'SENT', sentAt: new Date() }).where(eq(notifications.id, row.id));
         n++;
       } catch (e) {
-        await this.db.update(notifications).set({ status: 'FAILED', error: (e as Error).message }).where(eq(notifications.id, row.id));
+        const optedOut = e instanceof SmsOptedOutError;
+        if (optedOut) await this.optOuts.add(row.recipient, 'CARRIER_BLOCK');
+        await this.db.update(notifications).set({ status: optedOut ? 'SUPPRESSED' : 'FAILED', error: (e as Error).message }).where(eq(notifications.id, row.id));
       }
     }
     return n;

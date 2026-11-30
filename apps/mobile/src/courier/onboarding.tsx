@@ -8,6 +8,7 @@ import {
 import { api, when } from '../api';
 import { useAction } from '../hooks';
 import { Badge, Button, C, Card, ErrorText, Input, Muted, s } from '../ui';
+import { SmsNotice } from '../legal';
 import { Chips, Choice, pickImage, Toggle } from '../chef-ui';
 import { mimeFor, pickFileOnWeb, uploadMultipart, type PickedFile } from '../upload';
 import { checkTone, errBody, errCode, label, type Onboarding } from './common';
@@ -175,6 +176,7 @@ function ProfileStep({ ob, post, error, busy }: StepProps) {
       <Input label="Address" value={f.addressLine1} onChangeText={set('addressLine1')} />
       <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1 }}><Input label="City" value={f.city} onChangeText={set('city')} /></View><View style={{ flex: 1 }}><Input label="Postal code" value={f.postalCode} onChangeText={set('postalCode')} /></View></View>
       <Input label="Phone" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} />
+      <SmsNotice courier />
       <Input label="Languages you speak (comma separated)" value={f.languages} onChangeText={set('languages')} />
       <Text style={s.label}>Profile photo (optional)</Text>
       {f.photoUrl && !photo ? <StoredPhoto url={f.photoUrl} /> : null}

@@ -33,10 +33,10 @@ export function LegalPage({ title, intro, sections }: { title: string; intro: Re
  * Disclosure shown next to every customer phone field. Carriers (A2P 10DLC review) look for this exact set of facts:
  * who sends, what kind of texts, frequency, rates, STOP/HELP, and links to terms and privacy.
  */
-export function SmsNotice({ className = '' }: { className?: string }) {
+export function SmsNotice({ className = '', courier = false }: { className?: string; courier?: boolean }) {
   return (
     <p className={`text-xs leading-relaxed text-ink-500 ${className}`}>
-      By giving your mobile number you agree to receive texts from Gutad about your orders, deliveries and reservations, and account security alerts. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. See our <Link className="underline" href="/terms#sms">SMS terms</Link> and <Link className="underline" href="/privacy">Privacy Policy</Link>.
+      By giving your mobile number you agree to receive texts from Gutad about {courier ? 'your courier application and account, delivery offers and active deliveries' : 'your orders, deliveries and reservations'}, and account security alerts. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. See our <Link className="underline" href="/terms#sms">SMS terms</Link> and <Link className="underline" href="/privacy">Privacy Policy</Link>.
     </p>
   );
 }
