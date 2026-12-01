@@ -4,6 +4,7 @@ import { RedisService } from '../../core/redis.service';
 import { haversineKm } from '../../common/utils';
 
 export interface Point { lat: number; lng: number }
+export interface RouteShape { coords: [number, number][]; minutes: number; km: number }
 export interface TravelEstimate { minutes: number; km: number; source: string; cached?: boolean }
 
 /** Travel time between two points by road (or as the crow flies). */
@@ -11,6 +12,8 @@ export interface RoutingAdapter {
   readonly name: string;
   /** null when the provider has no answer (the caller falls back to straight-line) */
   route(from: Point, to: Point): Promise<{ minutes: number; km: number } | null>;
+  /** the road line as [lng, lat] points, for providers that return one */
+  shape?(from: Point, to: Point): Promise<RouteShape | null>;
 }
 
 const TIMEOUT_MS = 2500;
@@ -30,11 +33,18 @@ async function getJson(url: string): Promise<unknown> {
 export class OsrmRouting implements RoutingAdapter {
   readonly name = 'osrm';
   constructor(private readonly baseUrl: string) {}
+  async shape(a: Point, b: Point) { return readShape(await getJson(`${this.baseUrl.replace(/\/$/, '')}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`)); }
   async route(a: Point, b: Point) {
     const j = (await getJson(`${this.baseUrl.replace(/\/$/, '')}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`)) as { routes?: { duration: number; distance: number }[] };
     const r = j.routes?.[0];
     return r ? { minutes: r.duration / 60, km: r.distance / 1000 } : null;
   }
+}
+
+/** OSRM and Mapbox answer ?geometries=geojson in the same form. */
+function readShape(j: unknown): RouteShape | null {
+  const r = (j as { routes?: { duration: number; distance: number; geometry?: { coordinates: [number, number][] } }[] }).routes?.[0];
+  return r?.geometry?.coordinates?.length ? { coords: r.geometry.coordinates, minutes: r.duration / 60, km: r.distance / 1000 } : null;
 }
 
 /** Google Distance Matrix (driving). */
@@ -52,6 +62,7 @@ export class GoogleRouting implements RoutingAdapter {
 export class MapboxRouting implements RoutingAdapter {
   readonly name = 'mapbox';
   constructor(private readonly token: string) {}
+  async shape(a: Point, b: Point) { return readShape(await getJson(`https://api.mapbox.com/directions/v5/mapbox/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson&access_token=${encodeURIComponent(this.token)}`)); }
   async route(a: Point, b: Point) {
     const j = (await getJson(`https://api.mapbox.com/directions/v5/mapbox/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false&access_token=${encodeURIComponent(this.token)}`)) as { routes?: { duration: number; distance: number }[] };
     const r = j.routes?.[0];
@@ -112,6 +123,24 @@ export class RoutingService {
       this.stats.failures++;
       this.log.warn(`routing (${this.adapter.name}) failed, using straight-line: ${(e as Error).message}`);
       return this.straight(from, to, minutesPerKm);
+    }
+  }
+
+  /** Cached road line (start rounded to ~100 m), or null: the map then shows the stops without a line. */
+  async shape(from: Point, to: Point): Promise<RouteShape | null> {
+    if (!this.adapter?.shape) return null;
+    const key = `shape:${this.adapter.name}:${from.lat.toFixed(3)},${from.lng.toFixed(3)}:${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
+    const hit = await this.redis.getJson<RouteShape>(key);
+    if (hit) { this.stats.cacheHits++; return hit; }
+    try {
+      this.stats.calls++;
+      const r = await this.adapter.shape(from, to);
+      if (r) await this.redis.setJson(key, r, 900);
+      return r;
+    } catch (e) {
+      this.stats.failures++;
+      this.log.warn(`route line (${this.adapter.name}) failed: ${(e as Error).message}`);
+      return null;
     }
   }
 

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { BestiePitch } from '@/components/work-modes';
 import { useState } from 'react';
 import { CHEF_CUISINES } from '@gutad/shared';
 import { useApi } from '@/lib/hooks';
@@ -26,7 +27,7 @@ export default function ChefsDirectory() {
         </div>
       </section>
       {loading && !data ? <Spinner /> : !data?.length ? (
-        <Empty>No chefs match yet. <Link href="/chefs/apply" className="underline">Are you a chef? Apply to become a Gutad Bestie.</Link></Empty>
+        <Empty>No chefs match yet.<BestiePitch> <Link href="/chefs/apply" className="underline">Are you a chef? Apply to become a Gutad Bestie.</Link></BestiePitch></Empty>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((c) => (
@@ -44,7 +45,7 @@ export default function ChefsDirectory() {
           ))}
         </div>
       )}
-      <p className="text-center text-sm text-ink-500">Cook professionally? <Link href="/chefs/apply" className="font-medium text-brand-700 underline">Become a Gutad Bestie</Link></p>
+      <BestiePitch><p className="text-center text-sm text-ink-500">Cook professionally? <Link href="/chefs/apply" className="font-medium text-brand-700 underline">Become a Gutad Bestie</Link></p></BestiePitch>
     </div>
   );
 }

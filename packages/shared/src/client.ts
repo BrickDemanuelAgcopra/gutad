@@ -56,7 +56,9 @@ export class GutadClient {
       throw new GutadApiError(res.status, parsed);
     }
     if (res.status === 204) return undefined as T;
-    return (await res.json()) as T;
+    // an endpoint that answers null sends an empty body
+    const text = await res.text();
+    return (text ? JSON.parse(text) : null) as T;
   }
 
   get<T>(path: string, headers?: Record<string, string>) {

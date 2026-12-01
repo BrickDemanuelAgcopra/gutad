@@ -22,12 +22,13 @@ import { CourierForecastService } from './courier-forecast.service';
 import { CourierIncentivesService } from './courier-incentives.service';
 import { CourierFraudService } from './courier-fraud.service';
 import { CourierPayoutsService } from './courier-payouts.service';
+import { MapsController } from './maps.controller';
 import { CourierR4Controller } from './courier-r4.controller';
 import { CourierSpecialService } from './courier-special.service';
 
 @Global()
 @Module({
-  controllers: [CourierController, CourierR3Controller, CourierR4Controller, DeliveryPolicyController, DeliveryController, DeliveryFollowupsController],
+  controllers: [CourierController, CourierR3Controller, CourierR4Controller, MapsController, DeliveryPolicyController, DeliveryController, DeliveryFollowupsController],
   providers: [
     MockDeliveryProvider,
     DoorDashDriveProvider,

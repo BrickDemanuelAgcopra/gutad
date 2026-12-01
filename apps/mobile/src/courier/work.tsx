@@ -7,6 +7,7 @@ import { Badge, Button, C, Card, ErrorText, Input, Muted, s, tone } from '../ui'
 import { Choice, Toggle } from '../chef-ui';
 import { currentPos, errBody, errCode, label, mins, readyText, useCountdown, type Addr, type DriverStatus, type Job, type Offer } from './common';
 import { sendOrQueue } from './queue';
+import { SlideConfirm } from './slide';
 import { PhotoCapture, type UploadedPhoto } from './photo';
 import { AgeCheckForm, CateringPanel, CategoryBadges, RefusePanel, SPECIAL_FRIENDLY, TemperaturePanel, ageCheckOk, type AgeCheckValue } from './special';
 
@@ -246,7 +247,7 @@ export function JobCard({ j, onChange, onQueued, onRefused }: { j: Job; onChange
             </>
           )}
           <Input label="Note (optional)" value={pickNote} onChangeText={setPickNote} />
-          <Button title="Picked up" disabled={busy || (!!j.orderCode && !codeOk) || (multi ? multi.brands.some((b) => !(Number(brandBags[b.brandKey]) >= 1)) : !(Number(bags) >= 1))} onPress={() => {
+          <SlideConfirm title="Slide when picked up" button="Picked up" disabled={busy || (!!j.orderCode && !codeOk) || (multi ? multi.brands.some((b) => !(Number(brandBags[b.brandKey]) >= 1)) : !(Number(bags) >= 1))} onPress={() => {
             const brands = multi ? multi.brands.map((b) => ({ brandKey: b.brandKey, bagCount: Number(brandBags[b.brandKey]) || 0, sealIntact: brandSeal[b.brandKey] !== false })) : undefined;
             setMissing([]);
             void send(`/driver/jobs/${j.id}/transition`, { status: 'PICKED_UP', pickupCheck: {
@@ -275,7 +276,7 @@ export function JobCard({ j, onChange, onQueued, onRefused }: { j: Job; onChange
           {h?.ageCheck && <AgeCheckForm req={h.ageCheck} value={age} onChange={setAge} />}
           {!forcedProof && method === 'PHOTO' && <><Muted>Take a clear photo of the order at the door, with the door number in view if you can.</Muted><PhotoCapture purpose="HANDOFF" label="Take handoff photo" value={photo} onChange={setPhoto} library={false} /></>}
           {j.requiresIdCheck && !h?.ageCheck && <Toggle on={idOk} onChange={setIdOk} title="I checked the customer’s ID" text="They are of legal age and the ID matches. If not, don’t hand over; report the failed ID check." />}
-          <Button title="Complete delivery" disabled={busy || !handoffOk} onPress={() => send(`/driver/jobs/${j.id}/transition`, {
+          <SlideConfirm title="Slide to complete" button="Complete delivery" disabled={busy || !handoffOk} onPress={() => send(`/driver/jobs/${j.id}/transition`, {
             status: 'DELIVERED',
             ...(forcedProof ? { ...(needPin ? { handoffPin: pin } : {}), ...(needSig ? { proofSignature: sig.trim() } : {}) } : method === 'PHOTO' ? { proofPhotoUrl: photo!.url } : method === 'PIN' ? { handoffPin: pin } : { proofSignature: sig.trim() }),
             ...(h?.ageCheck ? { ageCheck: { dob: age.dob, idType: age.idType, ...(age.idLast4.trim() ? { idLast4: age.idLast4.trim() } : {}) } } : j.requiresIdCheck ? { idChecked: idOk } : {}),

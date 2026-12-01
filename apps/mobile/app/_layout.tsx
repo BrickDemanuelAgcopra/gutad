@@ -21,7 +21,8 @@ export default function RootLayout() {
         <Stack.Screen name="merchant/host" options={{ title: 'Host stand' }} />
         <Stack.Screen name="merchant/kitchen" options={{ title: 'Kitchen' }} />
         <Stack.Screen name="merchant/order/[id]" options={{ title: 'Order tracking' }} />
-        <Stack.Screen name="driver/index" options={{ title: 'Courier' }} />
+        <Stack.Screen name="driver" options={{ headerShown: false }} />
+        <Stack.Screen name="work" options={{ title: 'Work with Gutad' }} />
         <Stack.Screen name="kiosk/[slug]" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="ops/index" options={{ title: 'Gutad Ops' }} />
         <Stack.Screen name="ops/chefs" options={{ title: 'Chef applications' }} />

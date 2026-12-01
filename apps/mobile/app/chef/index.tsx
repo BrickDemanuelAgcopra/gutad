@@ -3,6 +3,7 @@ import { Link } from 'expo-router';
 import { chefDishTitle, chefNoticeText, WEEKDAYS } from '@gutad/shared';
 import { api } from '@/api';
 import { useAction, useApi } from '@/hooks';
+import { ModeRows, useModes } from '@/modes';
 import { Badge, Button, C, Card, ErrorText, Loading, Muted, s } from '@/ui';
 
 interface ChefMe {
@@ -70,6 +71,12 @@ export default function ChefHome() {
         <Link href="/merchant" asChild><Button title="Open order tablet" onPress={() => undefined} /></Link>
         <Link href="/merchant/kitchen" asChild><Button variant="secondary" title="Kitchen tickets" onPress={() => undefined} /></Link>
       </Card>
+      <ChefModes />
     </ScrollView>
   );
+}
+
+function ChefModes() {
+  const rules = useModes();
+  return <ModeRows current="chef" modes={rules.modes} />;
 }

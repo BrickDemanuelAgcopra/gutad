@@ -68,7 +68,8 @@
           "sounds": ["./assets/sounds/new_order.wav"]
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "@maplibre/maplibre-react-native"
     ],
     "extra": {
       "apiUrl": "https://api.gutad.io",

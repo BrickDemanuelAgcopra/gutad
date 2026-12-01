@@ -84,10 +84,16 @@ export function CashOut({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** Review notices from the last two weeks, and any payout hold. */
+export function useNotices() {
+  const { data } = useApi<Notices>('/driver/notices', { poll: 120_000 });
+  return data && { ...data, recent: data.notices.filter((n) => Date.now() - new Date(n.decidedAt).getTime() < 14 * 86_400_000) };
+}
+
 export function ReviewNotices() {
-  const { data } = useApi<Notices>('/driver/notices');
+  const data = useNotices();
   if (!data) return null;
-  const recent = data.notices.filter((n) => Date.now() - new Date(n.decidedAt).getTime() < 14 * 86_400_000);
+  const recent = data.recent;
   if (!data.hold && !recent.length) return null;
   return (
     <Card>

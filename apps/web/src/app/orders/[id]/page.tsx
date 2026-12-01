@@ -3,6 +3,7 @@ import type { CustomerHandoffRequirements } from '@gutad/shared';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { TrackerMap, type DeliveryMap } from '@/components/tracker-map';
 import { CUSTOMER_CATEGORIES, SUPPORT_CATEGORIES, trackingStages } from '@gutad/shared';
 import { DeliveryReviewCard } from '@/components/delivery-review';
 import { CaseThread } from '@/components/case-thread';
@@ -20,7 +21,7 @@ interface Order {
   chefNetwork?: { chefName: string | null; freeCancelUntil: string | null; lateRefundPct: number | null; acceptBy: string | null; checkoutGroupId: string | null } | null;
   courierDelay?: CourierDelay | null;
   priority?: { feeCents: number; lateGraceMinutes: number; refunded: boolean } | null;
-  delivery: { id: string; status: string; fleet?: string; etaAt: string | null; trackingUrl: string | null; hasProof?: boolean; arrivedAt?: string | null; handoffPin?: string | null; handoffRequirements?: CustomerHandoffRequirements | null; courierFirstName?: string | null; exception?: { kind: string; waitUntil?: string; resolution: string | null } | null } | null;
+  delivery: { map?: DeliveryMap | null; id: string; status: string; fleet?: string; etaAt: string | null; trackingUrl: string | null; hasProof?: boolean; arrivedAt?: string | null; handoffPin?: string | null; handoffRequirements?: CustomerHandoffRequirements | null; courierFirstName?: string | null; exception?: { kind: string; waitUntil?: string; resolution: string | null } | null } | null;
 }
 
 /** No courier near the store: the customer's options (see OrdersService.courierDelay). */
@@ -149,7 +150,7 @@ export default function OrderPage() {
   const email = sp.get('email');
   const { user } = useSession();
   const { data: o, reload } = useApi<Order>(`/orders/${id}${email ? `?email=${encodeURIComponent(email)}` : ''}`, { poll: 5000 });
-  const { data: track } = useApi<{ status: string; etaAt: string | null; courierLocation: { lat: number; lng: number } | null; events: { type: string; at: string }[] }>(o?.delivery ? `/public/delivery/${o.delivery.id}/track` : null, { poll: 7000, deps: [o?.delivery?.id] });
+  const { data: track } = useApi<{ status: string; etaAt: string | null; courierLocation: { lat: number; lng: number; at?: string } | null; events: { type: string; at: string }[] }>(o?.delivery ? `/public/delivery/${o.delivery.id}/track` : null, { poll: 7000, deps: [o?.delivery?.id] });
   const [review, setReview] = useState({ rating: 5, body: '' });
   const [msg, setMsg] = useState<React.ReactNode>(null);
   const [reporting, setReporting] = useState(false);
@@ -211,7 +212,7 @@ export default function OrderPage() {
           {o.delivery.handoffRequirements && <HandoffNotes r={o.delivery.handoffRequirements} />}
           {o.delivery.handoffPin && ['ASSIGNED', 'PICKED_UP'].includes(track?.status || o.delivery.status) && <div className="mt-2"><Alert tone="info">Your handoff PIN: <b className="text-lg tracking-widest">{o.delivery.handoffPin}</b> — give it to your courier.</Alert></div>}
           {track?.etaAt && <p className="mt-1 text-sm">ETA {when(track.etaAt)}</p>}
-          {track?.courierLocation && <p className="text-xs text-ink-500">Courier at {track.courierLocation.lat.toFixed(4)}, {track.courierLocation.lng.toFixed(4)}</p>}
+          <TrackerMap map={o.delivery.map} status={track?.status || o.delivery.status} courier={track?.courierLocation ?? null} />
           {o.delivery.exception && !o.delivery.exception.resolution && <div className="mt-2"><Alert>Your courier is at the address and trying to reach you{o.delivery.exception.waitUntil ? ` until ${new Date(o.delivery.exception.waitUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Please answer your phone or call {o.locationPhone || 'the restaurant'}.</Alert></div>}
           {o.delivery.arrivedAt && !o.delivery.exception && track?.status !== 'DELIVERED' && <p className="mt-1 text-sm font-medium">Your courier has arrived.</p>}
           {o.delivery.hasProof && <p className="mt-2 text-xs text-ink-500">Proof of delivery was recorded. If something is wrong, report a problem and support will review it.</p>}

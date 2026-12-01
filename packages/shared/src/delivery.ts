@@ -69,18 +69,3 @@ export function bearing(a: { lat: number; lng: number }, b: { lat: number; lng: 
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 export const bearingDiff = (x: number, y: number) => { const d = Math.abs(x - y) % 360; return d > 180 ? 360 - d : d; };
-
-/** Web Mercator: world pixel coordinates at a zoom level (256-px tiles), for the tile maps on web and mobile. */
-export function project(lat: number, lng: number, zoom: number) {
-  const s = 256 * 2 ** zoom;
-  const sin = Math.sin(rad(Math.max(-85, Math.min(85, lat))));
-  return { x: ((lng + 180) / 360) * s, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * s };
-}
-export function unproject(x: number, y: number, zoom: number) {
-  const s = 256 * 2 ** zoom;
-  const lng = (x / s) * 360 - 180;
-  const n = Math.PI - (2 * Math.PI * y) / s;
-  return { lat: (180 / Math.PI) * Math.atan(Math.sinh(n)), lng };
-}
-/** OpenStreetMap raster tile URL (attribution "© OpenStreetMap contributors" required where shown). */
-export const osmTile = (x: number, y: number, z: number) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;

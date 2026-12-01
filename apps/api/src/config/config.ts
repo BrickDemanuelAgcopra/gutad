@@ -1,3 +1,4 @@
+import { DEFAULT_MAP_STYLE } from '@gutad/shared';
 import { z } from 'zod';
 
 const schema = z.object({
@@ -59,6 +60,8 @@ const schema = z.object({
   DEFAULT_CURRENCY: z.string().default('USD'),
   DEFAULT_TIMEZONE: z.string().default('America/New_York'),
   CREDENTIALS_KEY: z.string().optional().default(''),
+  /** MapLibre style for web and mobile. A provider key in the URL is visible to clients: restrict it by domain/app. */
+  MAP_STYLE_URL: z.preprocess((v) => v || undefined, z.string().url().default(DEFAULT_MAP_STYLE)),
   // 15.3-R road travel times: straight (default, no network) | osrm (ROUTING_URL) | google | mapbox (ROUTING_API_KEY)
   ROUTING_PROVIDER: z.enum(['straight', 'osrm', 'google', 'mapbox']).default('straight'),
   ROUTING_API_KEY: z.string().optional().default(''),

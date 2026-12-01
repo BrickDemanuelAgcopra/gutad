@@ -5,7 +5,7 @@ import { api, money, when } from '../api';
 import { useAction, useApi } from '../hooks';
 import { Badge, Button, C, Card, ErrorText, Input, Loading, Muted, s, tone } from '../ui';
 import { Pills } from '../ops';
-import { label } from './common';
+import { label, mins, type DriverStatus } from './common';
 import { CashOut } from './incentives';
 
 interface Entry { id: string; kind: string; deliveryJobId: string | null; baseCents: number; distanceCents: number; timeCents: number; waitingCents: number; returnCents: number; tipCents: number; bonusCents: number; totalCents: number; reason: string | null; availableAt: string | null; createdAt: string; detail?: { pickupWaitMinutes?: number; dropoffWaitMinutes?: number; kitchenDelayMinutes?: number; campaign?: string } | null }
@@ -27,7 +27,7 @@ function waited(x: Entry) {
   return parts.length ? ` (waited ${parts.join(', ')})` : '';
 }
 
-export function CourierEarnings({ refreshKey }: { refreshKey?: unknown }) {
+export function CourierEarnings({ refreshKey, today }: { refreshKey?: unknown; today?: DriverStatus['today'] }) {
   const { data: e, reload } = useApi<Earnings>('/driver/earnings', { deps: [refreshKey] });
   const [view, setView] = useState<'trips' | 'days' | 'weeks' | 'payouts'>('trips');
   const [open, setOpen] = useState<string | null>(null);
@@ -37,11 +37,11 @@ export function CourierEarnings({ refreshKey }: { refreshKey?: unknown }) {
   if (!e) return <Loading />;
   return (
     <>
-      <Card title="Earnings">
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}><Muted>Available</Muted><Text style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>{money(e.availableCents)}</Text></View>
-          <View style={{ flex: 1 }}><Muted>Pending</Muted><Text style={{ fontSize: 20, fontWeight: '800', color: C.ink5 }}>{money(e.pendingCents)}</Text></View>
-        </View>
+      <WeekSummary e={e} today={today} />
+      <Card title="Wallet">
+        <Muted>Balance</Muted>
+        <Text style={{ fontSize: 34, fontWeight: '800', color: C.ink }}>{money(e.availableCents)}</Text>
+        {e.pendingCents > 0 && <Text style={{ color: C.ink7 }}>{money(e.pendingCents)} pending</Text>}
         <Muted>Pending earnings become available after a short hold and are paid out weekly{e.payoutAccount ? ` to the account ending ${e.payoutAccount.accountLast4}` : ''}.</Muted>
         {e.hold?.active && <Text style={{ color: C.warn, marginTop: 4 }}>{e.hold.message}</Text>}
       </Card>
@@ -131,5 +131,31 @@ export function CourierFeedback() {
         ))}
       </Card>
     </>
+  );
+}
+
+/** This week (Monday to Sunday, UTC, as the server groups it): total, a bar per day, trips, and today's time. */
+function WeekSummary({ e, today }: { e: Earnings; today?: DriverStatus['today'] }) {
+  const now = new Date();
+  const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)));
+  const keys = Array.from({ length: 7 }, (_, i) => new Date(monday.getTime() + i * 86_400_000).toISOString().slice(0, 10));
+  const week = e.weeks.find((w) => w.weekStart === keys[0]);
+  const cents = keys.map((k) => e.days.find((d) => d.date === k)?.cents ?? 0);
+  const max = Math.max(...cents, 1);
+  const rows: [string, string][] = [['Trips this week', String(week?.deliveries ?? 0)], ...(today ? [['Online today', mins(today.onlineMinutes)], ['Active today', mins(today.activeMinutes)]] as [string, string][] : [])];
+  return (
+    <View style={{ marginBottom: 18 }}>
+      <Text style={{ color: C.ink7, fontSize: 15 }}>{day(keys[0])} – {day(keys[6])}</Text>
+      <Text style={{ fontSize: 42, fontWeight: '800', color: C.ink }}>{money(week?.cents ?? 0)}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 110, gap: 8, marginTop: 12 }}>
+        {keys.map((k, i) => (
+          <View key={k} accessible accessibilityLabel={`${day(k)}: ${money(cents[i])}`} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
+            <View style={{ width: '100%', maxWidth: 38, height: Math.max(4, (Math.max(0, cents[i]) / max) * 85), borderRadius: 6, backgroundColor: k === now.toISOString().slice(0, 10) ? C.brand : cents[i] > 0 ? '#fdba74' : C.ink1 }} />
+            <Text style={{ fontSize: 12, color: C.ink5, marginTop: 4 }}>{day(k).slice(0, 2)}</Text>
+          </View>
+        ))}
+      </View>
+      {rows.map(([k, v]) => <View key={k} style={[s.row, { paddingVertical: 12, borderBottomWidth: 1, borderColor: C.ink1 }]}><Text style={{ fontSize: 16, color: C.ink }}>{k}</Text><Text style={{ fontSize: 16, fontWeight: '600', color: C.ink }}>{v}</Text></View>)}
+    </View>
   );
 }

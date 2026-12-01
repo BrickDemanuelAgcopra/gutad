@@ -36,14 +36,14 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
             if (!focused && !event.defaultPrevented) navigateToTab(route.key);
           };
           const onLongPress = () => emitter.emit({ type: 'tabLongPress', target: route.key });
-          return <TabButton key={route.key} label={label} focused={focused} onPress={onPress} onLongPress={onLongPress} icon={options.tabBarIcon?.({ focused, color, size: 22 })} color={color} />;
+          return <TabButton key={route.key} label={label} focused={focused} onPress={onPress} onLongPress={onLongPress} icon={options.tabBarIcon?.({ focused, color, size: 22 })} color={color} badge={options.tabBarBadge} />;
         })}
       </View>
     </View>
   );
 }
 
-function TabButton({ label, focused, onPress, onLongPress, icon, color }: { label: string; focused: boolean; onPress: () => void; onLongPress: () => void; icon: React.ReactNode; color: string }) {
+function TabButton({ label, focused, onPress, onLongPress, icon, color, badge }: { badge?: unknown; label: string; focused: boolean; onPress: () => void; onLongPress: () => void; icon: React.ReactNode; color: string }) {
   const scale = useRef(new Animated.Value(1)).current;
   const press = (to: number) => Animated.spring(scale, { toValue: to, useNativeDriver: true, speed: 40, bounciness: 8 }).start();
   return (
@@ -60,6 +60,7 @@ function TabButton({ label, focused, onPress, onLongPress, icon, color }: { labe
     >
       <Animated.View style={[styles.tabInner, { transform: [{ scale }] }]}>
         {icon}
+        {badge ? <Text style={styles.badge}>{String(badge)}</Text> : null}
         <Text numberOfLines={1} style={[styles.label, { color, fontWeight: focused ? '700' : '500' }]}>{label}</Text>
       </Animated.View>
     </Pressable>
@@ -85,5 +86,6 @@ const styles = StyleSheet.create({
   highlight: { position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: (BAR_HEIGHT - PAD * 2) / 2, backgroundColor: '#fff1e6' },
   tab: { flex: 1 },
   tabInner: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  badge: { position: 'absolute', top: 2, right: '20%', minWidth: 17, textAlign: 'center', backgroundColor: C.brand, color: C.white, fontSize: 10, fontWeight: '800', paddingHorizontal: 4, paddingVertical: 1, borderRadius: 9, overflow: 'hidden' },
   label: { fontSize: 11, letterSpacing: 0.1 },
 });

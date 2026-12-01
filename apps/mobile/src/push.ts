@@ -61,7 +61,7 @@ export function routeFor(data: Record<string, unknown> | undefined): Href | null
 }
 
 /** Registers this device for push while signed in, and opens the right screen when a notification is tapped. */
-export function usePush() {
+function useNativePush() {
   const { user } = useSession();
   const router = useRouter();
   const lastResponse = Notifications.useLastNotificationResponse(); // includes the tap that launched the app
@@ -82,3 +82,6 @@ export function usePush() {
     void Notifications.clearLastNotificationResponseAsync?.();
   }, [lastResponse]);
 }
+
+/** Push only exists in the phone apps; the hook it uses throws on web. */
+export const usePush: () => void = Platform.OS === 'web' ? () => undefined : useNativePush;

@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Link, useRouter } from 'expo-router';
-import { useApi } from '@/hooks';
+import { useApi, useSession } from '@/hooks';
+import { useModes } from '@/modes';
 import { Button, C, Card, Input, Loading, Muted, s } from '@/ui';
 
 interface Chef { id: string; slug: string; displayName: string; bio: string | null; portraitUrl: string | null; cuisines: string[]; serviceCity: string | null }
 
 /** Gutad Chef Network directory. */
 export default function Chefs() {
+  const { user } = useSession();
+  const rules = useModes();
   const router = useRouter();
   const [q, setQ] = useState('');
   const { data } = useApi<Chef[]>(`/public/chefs${q.trim().length >= 2 ? `?q=${encodeURIComponent(q.trim())}` : ''}`, { deps: [q] });
@@ -26,7 +29,7 @@ export default function Chefs() {
           </Card>
         </Pressable>
       ))}
-      <Link href="/chefs/apply" asChild><Button title="Become a Gutad Bestie" variant="secondary" onPress={() => undefined} /></Link>
+      {(!user || rules.pitch) && <Link href="/chefs/apply" asChild><Button title="Become a Gutad Bestie" variant="secondary" onPress={() => undefined} /></Link>}
     </ScrollView>
   );
 }
