@@ -16,6 +16,7 @@ export default function PrivacyPage() {
               <p><b>Information you give us:</b> your name, email address, mobile number, delivery addresses, dietary notes, order and reservation details, messages to restaurants or support, reviews, and your account password (stored only as a secure hash).</p>
               <p><b>Payment information:</b> card details are entered into and stored by our payment processor. We receive only a token, the card brand, the last four digits and the expiry date. We never store full card numbers.</p>
               <p><b>Information collected automatically:</b> device and browser type, IP address, sign-in times, app push-notification tokens, and the pages and features you use. For deliveries we use the delivery address you provide; couriers share their location while they are on a delivery so you can track it.</p>
+              <p><b>Courier location:</b> the courier app collects a courier&apos;s precise location while they are online or on a delivery, including when the app is closed or not in use. We use it to offer nearby deliveries, show customers where their order is, confirm pickups and drop-offs, pay correctly and prevent fraud. Collection stops when the courier is offline and has no delivery.</p>
               <p><b>Restaurants and couriers:</b> if you run a restaurant or deliver with Gutad, we also collect business, tax, bank and identity-verification details needed to pay you and meet legal requirements.</p>
             </>
           ),

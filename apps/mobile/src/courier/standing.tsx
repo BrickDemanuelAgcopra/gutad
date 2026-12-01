@@ -26,7 +26,7 @@ export function LocationStatus({ ping }: { ping: Ping }) {
       {ping.nearest && (
         <Muted>{far
           ? `You’re ${ping.nearest.km.toLocaleString()} km from the nearest restaurant using Gutad couriers (${ping.nearest.name}). Offers only go to couriers within ${ping.radiusKm} km.`
-          : `${ping.nearest.name} is ${ping.nearest.km} km away. Keep this screen open to get offers.`}</Muted>
+          : `${ping.nearest.name} is ${ping.nearest.km} km away. You can use other apps; we’ll alert you when there’s an offer.`}</Muted>
       )}
     </Card>
   );

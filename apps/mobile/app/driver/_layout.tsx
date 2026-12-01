@@ -25,7 +25,7 @@ export default function CourierLayout() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (ready && user && ob && approved) {
     return (
-      <CourierProvider key={user.id} onboarding={ob}>
+      <CourierProvider key={user.id} userId={user.id} onboarding={ob}>
         <Offers />
         <Stack screenOptions={{ headerTintColor: C.ink, headerStyle: { backgroundColor: C.bg }, contentStyle: { backgroundColor: C.bg } }}>
           <Stack.Screen name="(work)" options={{ headerShown: false }} />

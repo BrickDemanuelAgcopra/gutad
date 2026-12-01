@@ -8,6 +8,13 @@ export async function mapsPhase({ call, check, C }) {
   check('Maps: courier sees zones', zones.status === 200 && Array.isArray(zones.json) && zones.json.every((z) => z.id && Array.isArray(z.coords) && typeof z.busy === 'boolean'), zones.json);
   check('Maps: zones need sign-in', (await call('GET', '/driver/map-zones')).status === 401);
   check('Maps: zones are for couriers', (await call('GET', '/driver/map-zones', undefined, C)).status === 404);
+  await call('POST', '/driver/availability', { isAvailable: true, lat: 40.7351, lng: -73.9931 }, D);
+  const on = await call('POST', '/driver/location', { lat: 40.7351, lng: -73.9931 }, D);
+  check('Tracking: an online courier is told to keep sending', on.status < 300 && on.json.isAvailable === true && Number.isInteger(on.json.activeJobs), on.json);
+  await call('POST', '/driver/availability', { isAvailable: false }, D);
+  const off = await call('POST', '/driver/location', { lat: 40.7351, lng: -73.9931 }, D);
+  check('Tracking: an offline courier is told to stop', off.status < 300 && off.json.isAvailable === false, off.json);
+  check('Tracking: only couriers can send a location', (await call('POST', '/driver/location', { lat: 40.7, lng: -74 }, C)).status === 404);
   const none = '00000000-0000-4000-8000-000000000000';
   check('Maps: no route for a job that isn’t yours', (await call('GET', `/driver/jobs/${none}/route?lat=40.7&lng=-74`, undefined, D)).status === 404);
   check('Maps: route validates the position', (await call('GET', `/driver/jobs/${none}/route?lat=999&lng=-74`, undefined, D)).status === 400);

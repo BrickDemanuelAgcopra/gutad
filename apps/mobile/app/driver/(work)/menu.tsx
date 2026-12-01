@@ -7,6 +7,7 @@ import { ErrorText, C } from '@/ui';
 import { Text } from 'react-native';
 import { label } from '@/courier/common';
 import { requiredActions, useCourier } from '@/courier/provider';
+import { stopTracking } from '@/courier/tracking';
 import { TabScreen } from '@/courier/screen';
 
 export default function Menu() {
@@ -59,6 +60,7 @@ export default function Menu() {
         <Row icon="log-out-outline" title="Sign out" danger onPress={() => void run(async () => {
           if (c.jobs.length) { setWarn('Finish your delivery first.'); return; }
           if (c.st?.isAvailable) await c.setOnline(false);
+          await stopTracking();
           await logout();
           router.replace('/');
         })} />

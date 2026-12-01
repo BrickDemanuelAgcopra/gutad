@@ -864,7 +864,8 @@ export class DeliveryService {
     // tell the app how far the nearest restaurant using Gutad couriers is, so "no offers" has a visible reason
     const spots = await this.db.select({ name: locations.name, lat: locations.lat, lng: locations.lng }).from(locations).where(and(eq(locations.deliveryFleet, 'PLATFORM'), isNotNull(locations.lat), isNotNull(locations.lng)));
     const nearest = spots.map((l) => ({ name: l.name, km: Math.round(haversineKm(lat, lng, l.lat!, l.lng!) * 10) / 10 })).sort((a, b) => a.km - b.km)[0] ?? null;
-    return { ok: true, at: new Date().toISOString(), radiusKm: cfg.radiusKm, nearest };
+    // phase 7: the phone's background task stops itself when the courier is offline and has no delivery
+    return { ok: true, at: new Date().toISOString(), radiusKm: cfg.radiusKm, nearest, isAvailable: d.isAvailable, activeJobs: active.length };
   }
 
   /** 16.3 what a job needs from its courier: alcohol licence, large-order capacity, cold bag (soft). */

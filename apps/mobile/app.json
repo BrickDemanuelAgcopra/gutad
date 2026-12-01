@@ -11,7 +11,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "io.gutad.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Used to find restaurants near you and to track deliveries you are driving.",
+        "NSLocationWhenInUseUsageDescription": "Used to find restaurants near you. Couriers: used for deliveries while you are online, including when Gutad is not on screen.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -57,7 +57,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Used to find nearby restaurants and for driver navigation."
+          "locationWhenInUsePermission": "Used to find restaurants near you. Couriers: used for deliveries while you are online, including when Gutad is not on screen.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ],
       [

@@ -12,6 +12,7 @@ import { ResponsibilityDisputes } from '@/responsibility';
 import { Button, C, Card, ErrorText, Loading, Muted, s } from '@/ui';
 import { BusyChart } from '@/courier/busy-chart';
 import { label, mins } from '@/courier/common';
+import { LocationDisclosure } from '@/courier/disclosure';
 import { requiredActions, useCourier, type RequiredAction } from '@/courier/provider';
 import { LocationStatus } from '@/courier/standing';
 import { FirstDeliveryGuide, JobCard, OfferCard } from '@/courier/work';
@@ -25,6 +26,7 @@ export default function CourierHome() {
   const router = useRouter();
   const { run, error, busy } = useAction();
   const [big, setBig] = useState(false);
+  const [ask, setAsk] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const { data: zones } = useApi<MapZone[]>('/driver/map-zones', { poll: 300_000 });
   const job = jobs[0] ?? null;
@@ -43,7 +45,7 @@ export default function CourierHome() {
   const goButton = (
       <>
         {error ? <View style={{ backgroundColor: C.white, borderRadius: 12, paddingHorizontal: 12, marginBottom: 6 }}><ErrorText msg={error} /></View> : null}
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || (blocked && !st.isAvailable) }} disabled={busy || (blocked && !st.isAvailable)} onPress={() => run(() => c.setOnline(!st.isAvailable))}
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || (blocked && !st.isAvailable) }} disabled={busy || (blocked && !st.isAvailable)} onPress={() => { if (!st.isAvailable && !c.consent) setAsk(true); else void run(() => c.setOnline(!st.isAvailable)); }}
           style={({ pressed }) => ({ height: 64, borderRadius: 32, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: st.isAvailable ? C.ink : blocked ? C.ink3 : pressed ? C.brandDark : C.brand, opacity: busy ? 0.7 : 1 })}>
           <Ionicons name={st.isAvailable ? 'power' : 'bicycle'} size={26} color={C.white} />
           <Text style={{ color: C.white, fontSize: 20, fontWeight: '800' }}>{busy ? 'One moment…' : st.isAvailable ? 'Go offline' : 'Go online'}</Text>
@@ -66,7 +68,9 @@ export default function CourierHome() {
           {big && <View style={{ height: job ? 300 : 340 }} />}
           <Pressable accessibilityRole="button" accessibilityLabel="Expand map" onPress={() => setBig(true)} style={roundBtn({ top: 14, left: 14 })}><Ionicons name="expand" size={20} color={C.ink} /></Pressable>
         </View>
-        {st.isAvailable && <LocationStatus ping={ping} />}
+        {/* online from an older version or another phone: this one still has to ask */}
+        {(st.isAvailable || jobs.length > 0) && c.consent === false && <Card><Text style={{ color: C.warn, fontWeight: '700' }}>Your location isn’t being shared from this phone</Text><Button title="Review and turn on" onPress={() => setAsk(true)} /></Card>}
+        {(st.isAvailable || jobs.length > 0) && c.consent && <LocationStatus ping={ping} />}
         {st.isAvailable && reasons.map((r) => <Text key={r} style={{ color: C.warn, marginBottom: 6 }}>• {NOT_DISPATCHABLE_LABELS[r] || label(r)}</Text>)}
         {st.isAvailable && (
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
@@ -89,6 +93,7 @@ export default function CourierHome() {
         {jobs.length > 0 && goButton}
       </ScrollView>
       {!jobs.length && <View style={{ position: 'absolute', left: 16, right: 16, bottom: 8 }}>{goButton}</View>}
+      <LocationDisclosure visible={ask} onCancel={() => setAsk(false)} onAgree={() => { setAsk(false); void run(async () => { await c.agree(); if (!st.isAvailable) await c.setOnline(true); }); }} />
       <Modal visible={big} animationType="slide" onRequestClose={() => setBig(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg }}>
           {big && map({ rounded: false })}

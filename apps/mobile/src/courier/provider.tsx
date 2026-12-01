@@ -2,39 +2,50 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { COURIER_DOC_LABELS, ELIGIBILITY_LABELS, type CourierDocKind, type LatLng } from '@gutad/shared';
 import { api } from '../api';
 import { useApi } from '../hooks';
+import { AppState } from 'react-native';
+import { hasConsent, saveConsent } from './disclosure';
+import { onPing, report, startTracking, stopTracking } from './tracking';
 import { useQueue } from './queue';
 import { currentPos, label, locate, type DriverStatus, type Job, type LocateProblem, type Offer, type Onboarding } from './common';
 
 export interface Standing { status: string; suspendedReason: string | null; appealStatus: string; appealDecisionNote: string | null; missingDocs: string[]; metrics?: { acceptanceRate: number | null; completionRate: number | null; onTimeRate: number | null; delivered: number } }
 export interface Ping { at: string | null; pos: LatLng | null; problem: LocateProblem | 'SEND_FAILED' | null; error?: string; nearest: { name: string; km: number } | null; radiusKm: number | null; busy: boolean }
 
-/** While online: send the position right away, then every 20 s, and keep the outcome so the screen can show it. */
-function usePing(online: boolean) {
+/**
+ * While online: the background task sends the position about every 20 s; the timer here covers phones where it can't
+ * run (web, permission refused) and stays silent when the task has just sent one.
+ */
+function usePing(tracked: boolean) {
   const [ping, setPing] = useState<Ping>({ at: null, pos: null, problem: null, nearest: null, radiusKm: null, busy: false });
   useEffect(() => {
-    if (!online) return;
+    if (!tracked) return;
     let alive = true;
+    const off = onPing(({ pos, reply, error }) => {
+      const here = { lat: pos.lat, lng: pos.lng };
+      if (reply) setPing({ at: reply.at || new Date().toISOString(), pos: here, problem: null, nearest: reply.nearest ?? null, radiusKm: reply.radiusKm ?? null, busy: false });
+      else setPing((p) => ({ ...p, pos: here, problem: 'SEND_FAILED', error, busy: false }));
+    });
     const send = async () => {
-      setPing((p) => ({ ...p, busy: true }));
+      if (AppState.currentState !== 'active') return; // the task's job
       const { pos, problem } = await locate();
       if (!alive) return;
       if (!pos) { setPing((p) => ({ ...p, problem, busy: false })); return; }
       setPing((p) => ({ ...p, pos }));
-      try {
-        const r = await api.post<{ at: string; nearest: { name: string; km: number } | null; radiusKm: number }>('/driver/location', pos);
-        if (alive) setPing({ at: r.at || new Date().toISOString(), pos, problem: null, nearest: r.nearest ?? null, radiusKm: r.radiusKm ?? null, busy: false });
-      } catch (e) {
-        if (alive) setPing((p) => ({ ...p, problem: 'SEND_FAILED', error: (e as Error).message, busy: false }));
-      }
+      await report([{ ...pos, at: Date.now() }]);
     };
-    void send();
+    const wake = () => { void startTracking(); void send(); };
+    // the first position asks for permission, so the task can only start after it
+    void send().then(() => { if (alive) void startTracking(); });
     const t = setInterval(() => void send(), 20_000);
-    return () => { alive = false; clearInterval(t); };
-  }, [online]);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') wake(); });
+    return () => { alive = false; off(); clearInterval(t); sub.remove(); };
+  }, [tracked]);
   return ping;
 }
 
-function useCourierState(onboarding: Onboarding) {
+function useCourierState(onboarding: Onboarding, userId: string) {
+  const [consent, setConsent] = useState<boolean | null>(null);
+  useEffect(() => { void hasConsent(userId).then(setConsent); }, [userId]);
   const { data: st, reload: reloadSt } = useApi<DriverStatus>('/driver/status', { poll: 15000 });
   const { data: standing, reload: reloadStanding } = useApi<Standing>('/driver/standing', { deps: [st?.lifecycleStatus] });
   const { data: offers, reload: reloadOffers } = useApi<Offer[]>('/driver/offers', { poll: 5000 });
@@ -43,22 +54,26 @@ function useCourierState(onboarding: Onboarding) {
   const queue = useQueue(refresh);
   // retry queued trip actions alongside the job poll
   useEffect(() => { if (queue.count) void queue.flush(); }, [jobs]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ping = usePing(!!st?.isAvailable);
+  // going offline in the middle of a delivery keeps tracking until it is done: the customer is still waiting
+  const tracked = !!st?.isAvailable || !!jobs?.length;
+  const ping = usePing(consent === true && tracked);
+  useEffect(() => { if (st && jobs && !tracked) void stopTracking(); }, [tracked, st, jobs]);
   const setOnline = async (on: boolean) => {
     const p = await currentPos();
     await api.post('/driver/availability', { isAvailable: on, ...(p || {}), ...(on ? { mode: 'ON_DEMAND' } : {}) });
     refresh();
     await reloadSt();
   };
-  return { onboarding, st, reloadSt, standing, reloadStanding, offers: offers || [], jobs: jobs || [], jobsLoaded: !!jobs, refresh, queue, ping, setOnline };
+  const agree = async () => { await saveConsent(userId); setConsent(true); };
+  return { consent, agree, onboarding, st, reloadSt, standing, reloadStanding, offers: offers || [], jobs: jobs || [], jobsLoaded: !!jobs, refresh, queue, ping, setOnline };
 }
 
 export type CourierState = ReturnType<typeof useCourierState>;
 const Ctx = createContext<CourierState | null>(null);
 
 /** One set of polls and one location ping for all of courier mode, so changing tabs never interrupts them. */
-export function CourierProvider({ onboarding, children }: { onboarding: Onboarding; children: ReactNode }) {
-  return <Ctx.Provider value={useCourierState(onboarding)}>{children}</Ctx.Provider>;
+export function CourierProvider({ onboarding, userId, children }: { onboarding: Onboarding; userId: string; children: ReactNode }) {
+  return <Ctx.Provider value={useCourierState(onboarding, userId)}>{children}</Ctx.Provider>;
 }
 export function useCourier() {
   const v = useContext(Ctx);

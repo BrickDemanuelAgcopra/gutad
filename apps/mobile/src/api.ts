@@ -17,7 +17,7 @@ async function secureGet(k: string) {
 }
 async function secureSet(k: string, v: string | null) {
   if (Platform.OS === 'web') return v === null ? AsyncStorage.removeItem(k) : AsyncStorage.setItem(k, v);
-  return v === null ? SecureStore.deleteItemAsync(k) : SecureStore.setItemAsync(k, v);
+  return v === null ? SecureStore.deleteItemAsync(k) : SecureStore.setItemAsync(k, v, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK });
 }
 
 let listeners: (() => void)[] = [];
@@ -47,6 +47,17 @@ export const session = {
   },
 };
 
+/** Couriers: tokens saved by older versions can't be read while an iPhone is locked; saving them again fixes that. */
+export async function unlockSession() {
+  if (await AsyncStorage.getItem('gutad.tokens.after-first-unlock')) return; // once per install: new tokens are saved right
+  for (const k of [TOKEN, REFRESH]) {
+    const v = await secureGet(k);
+    // a refresh may have replaced it meanwhile; never write an old token over a new one
+    if (v && (await secureGet(k)) === v && !refreshing) await secureSet(k, v);
+  }
+  if (!refreshing) await AsyncStorage.setItem('gutad.tokens.after-first-unlock', '1');
+}
+
 /** 10.4-D a random id this install keeps (secure storage), sent on sign-in calls as a duplicate-account signal. */
 const DEVICE = 'gutad.device';
 let deviceCache: string | null = null;
@@ -65,6 +76,7 @@ export async function deviceId(): Promise<string | null> {
   }
 }
 
+let refreshing = false;
 export const api = new GutadClient({
   baseUrl: API_URL,
   getToken: () => session.token(),
@@ -72,12 +84,15 @@ export const api = new GutadClient({
   onUnauthorized: async () => {
     const refresh = await secureGet(REFRESH);
     if (!refresh) return;
+    refreshing = true;
     try {
       const res = await fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: refresh }) });
       if (res.ok) await session.set((await res.json()) as AuthResponse);
       else await session.clear();
     } catch {
       /* offline */
+    } finally {
+      refreshing = false;
     }
   },
 });
