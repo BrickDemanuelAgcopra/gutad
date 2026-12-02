@@ -221,7 +221,7 @@ export const notifications = pgTable(
 /** Numbers (E.164) that opted out of texts; kept after account deletion so they are never texted again. */
 export const smsOptOuts = pgTable('sms_opt_outs', {
   phone: text('phone').primaryKey(),
-  source: text('source').notNull(), // REPLY (texted STOP) | CARRIER_BLOCK (Twilio error 21610)
+  source: text('source').notNull(), // REPLY (texted STOP) | CARRIER_BLOCK (Twilio 21610 / Telnyx 40300)
   createdAt: createdAt(),
 });
 

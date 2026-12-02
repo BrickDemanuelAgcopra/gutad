@@ -27,7 +27,15 @@ const schema = z.object({
   UBER_CUSTOMER_ID: z.string().optional().default(''),
   UBER_CLIENT_ID: z.string().optional().default(''),
   UBER_CLIENT_SECRET: z.string().optional().default(''),
-  SMS_PROVIDER: z.enum(['log', 'twilio']).default('log'),
+  SMS_PROVIDER: z.enum(['log', 'twilio', 'telnyx']).default('log'),
+  /** Telnyx API v2 key (KEY…), Portal > API Keys. */
+  TELNYX_API_KEY: z.string().optional().default(''),
+  /** Sending number in E.164, assigned to the messaging profile and to the approved 10DLC campaign. */
+  TELNYX_FROM: z.string().optional().default(''),
+  /** Optional messaging profile id; when set without TELNYX_FROM, Telnyx picks a number from the profile's pool. */
+  TELNYX_MESSAGING_PROFILE_ID: z.string().optional().default(''),
+  /** Portal > Public Key (base64 Ed25519). Verifies webhooks at /webhooks/telnyx; without it they are refused. */
+  TELNYX_PUBLIC_KEY: z.string().optional().default(''),
   TWILIO_ACCOUNT_SID: z.string().optional().default(''),
   TWILIO_AUTH_TOKEN: z.string().optional().default(''),
   TWILIO_FROM: z.string().optional().default(''),

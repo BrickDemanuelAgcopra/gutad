@@ -65,7 +65,7 @@ Services: `postgres` (PostGIS image, persistent volume), `redis`, `api`, `worker
 | Payments | `PAYMENT_PROVIDER=mock` | `stripe` — Stripe Connect destination charges, manual capture, refunds, transfers, webhooks (`/webhooks/payments`) |
 | Last-mile delivery | `DELIVERY_PROVIDER=mock` (auto-progresses jobs) | `doordash` (Drive v2, JWT auth) or `uber` (Uber Direct) — quotes, jobs, cancel, webhooks (`/webhooks/delivery`) |
 | Own fleet | built in | set a location's `deliveryFleet=PLATFORM`: offers to nearby drivers, driver app, earnings & payouts |
-| SMS / email / push | `log` (written to worker logs) | Twilio REST, HTTP email relay, Expo push |
+| SMS / email / push | `log` (written to worker logs) | Twilio or Telnyx REST, HTTP email relay, Expo push |
 | POS | generic HMAC-signed webhook inbox (`/webhooks/integrations/:id`) | map menu items/tables to POS ids; events `pos.check.closed`, `pos.item.86`, `pos.ticket.ack` |
 | Geocoding | `mock` | `GEOCODER_PROVIDER=google` + key (client-side verify step) |
 

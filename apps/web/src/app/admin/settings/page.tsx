@@ -49,9 +49,9 @@ export default function AdminSettings() {
   );
 }
 
-type ChannelStatus = { provider: string; from?: string | null; fromName?: string; replyTo?: string | null; configured: boolean };
+type ChannelStatus = { provider: string; from?: string | null; fromName?: string; replyTo?: string | null; configured: boolean; webhookKey?: boolean };
 
-/** Email/SMS provider status, template previews and test sends, so a new Brevo/Twilio setup can be checked without placing an order. */
+/** Email/SMS provider status, template previews and test sends, so a new Brevo/Twilio/Telnyx setup can be checked without placing an order. */
 function MessagingCard() {
   const { data } = useApi<{ email: ChannelStatus; sms: ChannelStatus }>('/admin/messaging');
   const { data: templates } = useApi<{ key: string; subject: string }[]>('/admin/messaging/templates');
@@ -81,6 +81,7 @@ function MessagingCard() {
         <span className={st?.configured ? 'text-green-700' : 'text-amber-700'}>{st ? (st.provider === 'log' ? 'Not sending (log only)' : st.configured ? `${st.provider} configured` : `${st.provider}: missing keys`) : '…'}</span>
       </div>
       {st && st.provider !== 'log' && <p className="text-xs text-ink-500">From {channel === 'EMAIL' ? `${st.fromName} <${st.from}>` : st.from || 'not set'}{st.replyTo ? `, replies to ${st.replyTo}` : ''}</p>}
+      {st?.webhookKey === false && <p className="text-xs text-amber-700">TELNYX_PUBLIC_KEY is not set: STOP replies and delivery reports from Telnyx are refused.</p>}
       <div className="flex gap-2">
         <Input placeholder={channel === 'EMAIL' ? 'you@example.com' : '+15551234567'} value={to[channel]} onChange={(e) => setTo({ ...to, [channel]: e.target.value })} />
         <Button size="sm" variant="secondary" disabled={busy || !to[channel]} onClick={() => send(channel)}>Send test</Button>
@@ -100,7 +101,7 @@ function MessagingCard() {
         {row('SMS', 'SMS', data?.sms)}
       </div>
       {html && <iframe title="Email preview" sandbox="" srcDoc={html} className="mt-3 h-[640px] w-full rounded border border-ink-100 bg-ink-50" />}
-      <p className="mt-2 text-xs text-ink-500">Previews and test sends use sample data. Providers and keys are set in the server environment (EMAIL_PROVIDER=brevo, BREVO_API_KEY, SMS_PROVIDER=twilio, TWILIO_*) and take effect after the api and worker are recreated.</p>
+      <p className="mt-2 text-xs text-ink-500">Previews and test sends use sample data. Providers and keys are set in the server environment (EMAIL_PROVIDER=brevo, BREVO_API_KEY, SMS_PROVIDER=twilio with TWILIO_*, or SMS_PROVIDER=telnyx with TELNYX_*) and take effect after the api and worker are recreated.</p>
     </Card>
   );
 }

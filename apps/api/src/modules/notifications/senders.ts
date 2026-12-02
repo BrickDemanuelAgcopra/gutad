@@ -12,8 +12,16 @@ export function emailHtml(r: Rendered): string {
   return renderEmailHtml(r.email || blocksFromText(r.subject, r.text), { webUrl: cfg.PUBLIC_WEB_URL, supportEmail: cfg.EMAIL_REPLY_TO || 'support@gutad.io', subject: r.subject });
 }
 
-/** The recipient replied STOP, so Twilio refuses the message (error 21610). Never retried. */
+/** The recipient replied STOP, so the provider refuses the message (Twilio 21610, Telnyx 40300). Never retried. */
 export class SmsOptedOutError extends Error {}
+
+/** Telnyx: "Blocked due to STOP message". */
+export const TELNYX_OPTED_OUT_CODE = '40300';
+
+/** Carriers require the sender to be identified in every message (A2P 10DLC). */
+export function smsBody(text: string): string {
+  return /^gutad\b/i.test(text) ? text : `Gutad: ${text}`;
+}
 
 /** Twilio wants E.164. Drops punctuation; a number without a country code is read as US/Canada (+1) when it is a valid one. */
 export function toE164(phone: string): string {
@@ -27,7 +35,7 @@ export function toE164(phone: string): string {
 /**
  * Channel senders. "log" providers write to the application log so pilots run without external accounts.
  * - Email: Brevo transactional API (EMAIL_PROVIDER=brevo), or an HTTP relay at SMTP_URL that accepts {from,to,subject,text}.
- * - SMS: Twilio REST (sender number or Messaging Service).
+ * - SMS: Twilio REST (sender number or Messaging Service) or Telnyx Messaging v2 (number or messaging profile).
  * - Push: Expo.
  * A thrown error marks the notification FAILED; failed rows are retried for a day.
  */
@@ -103,9 +111,7 @@ export class Senders {
     if (cfg.SMS_PROVIDER === 'twilio') {
       if (!cfg.TWILIO_ACCOUNT_SID || !cfg.TWILIO_AUTH_TOKEN) throw new Error('SMS_PROVIDER=twilio but TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN is empty');
       if (!cfg.TWILIO_MESSAGING_SERVICE_SID && !cfg.TWILIO_FROM) throw new Error('Set TWILIO_FROM or TWILIO_MESSAGING_SERVICE_SID');
-      // Carriers require the sender to be identified in every message (A2P 10DLC).
-      const body = /^gutad\b/i.test(r.sms) ? r.sms : `Gutad: ${r.sms}`;
-      const params = new URLSearchParams({ To: toE164(to), Body: body });
+      const params = new URLSearchParams({ To: toE164(to), Body: smsBody(r.sms) });
       if (cfg.TWILIO_MESSAGING_SERVICE_SID) params.set('MessagingServiceSid', cfg.TWILIO_MESSAGING_SERVICE_SID);
       else params.set('From', cfg.TWILIO_FROM);
       // Twilio must be able to reach the callback, so only a public https API asks for delivery reports.
@@ -127,8 +133,36 @@ export class Senders {
       const j = (await res.json().catch(() => ({}))) as { sid?: string };
       return { provider: 'twilio', id: j.sid };
     }
+    if (cfg.SMS_PROVIDER === 'telnyx') return this.telnyxSms(cfg, to, r);
     this.log.log(`[sms → ${to}] ${r.sms}`);
     return { provider: 'log' };
+  }
+
+  /** Telnyx Messaging API v2. Delivery reports come back to /webhooks/telnyx (see sms-optout.ts). */
+  private async telnyxSms(cfg: ReturnType<typeof loadConfig>, to: string, r: Rendered): Promise<{ provider: string; id?: string }> {
+    if (!cfg.TELNYX_API_KEY) throw new Error('SMS_PROVIDER=telnyx but TELNYX_API_KEY is empty');
+    if (!cfg.TELNYX_FROM && !cfg.TELNYX_MESSAGING_PROFILE_ID) throw new Error('Set TELNYX_FROM or TELNYX_MESSAGING_PROFILE_ID');
+    const body: Record<string, string> = { to: toE164(to), text: smsBody(r.sms) };
+    if (cfg.TELNYX_FROM) body.from = toE164(cfg.TELNYX_FROM);
+    if (cfg.TELNYX_MESSAGING_PROFILE_ID) body.messaging_profile_id = cfg.TELNYX_MESSAGING_PROFILE_ID;
+    // Telnyx must be able to reach the callback, so only a public https API asks for delivery reports.
+    const api = cfg.PUBLIC_API_URL.replace(/\/+$/, '');
+    if (api.startsWith('https://')) body.webhook_url = `${api}/webhooks/telnyx`;
+    const res = await fetch('https://api.telnyx.com/v2/messages', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${cfg.TELNYX_API_KEY}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let codes: string[] = [];
+      try { codes = ((JSON.parse(text) as { errors?: { code?: string | number }[] }).errors || []).map((e) => String(e.code)); } catch { /* not JSON */ }
+      if (codes.includes(TELNYX_OPTED_OUT_CODE)) throw new SmsOptedOutError('Recipient opted out of texts (replied STOP)');
+      throw new Error(`telnyx ${res.status}: ${text.slice(0, 300)}`);
+    }
+    const j = (await res.json().catch(() => ({}))) as { data?: { id?: string } };
+    return { provider: 'telnyx', id: j.data?.id };
   }
 
   async push(token: string, r: Rendered, data: Record<string, unknown>, opts?: PushOptions): Promise<void> {

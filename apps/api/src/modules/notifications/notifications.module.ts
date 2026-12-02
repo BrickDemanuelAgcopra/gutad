@@ -7,7 +7,7 @@ import { loadConfig } from '../../config/config';
 import { AuditService } from '../../core/audit.service';
 import { NotificationsService } from './notifications.service';
 import { emailHtml, Senders } from './senders';
-import { SmsOptOutService, TwilioWebhookController } from './sms-optout';
+import { SmsOptOutService, TelnyxWebhookController, TwilioWebhookController } from './sms-optout';
 import { render, SAMPLE_PAYLOADS } from './templates';
 
 const TestDto = z.object({ channel: z.enum(['EMAIL', 'SMS']), to: z.string().trim().min(3).max(200), template: z.string().max(80).optional() });
@@ -34,7 +34,9 @@ export class MessagingAdminController {
     const c = loadConfig();
     return {
       email: { provider: c.EMAIL_PROVIDER, from: c.EMAIL_FROM, fromName: c.EMAIL_FROM_NAME, replyTo: c.EMAIL_REPLY_TO || null, configured: c.EMAIL_PROVIDER === 'brevo' ? !!c.BREVO_API_KEY : c.EMAIL_PROVIDER === 'smtp' ? c.SMTP_URL.startsWith('http') : false },
-      sms: { provider: c.SMS_PROVIDER, from: c.TWILIO_MESSAGING_SERVICE_SID ? `messaging service ${c.TWILIO_MESSAGING_SERVICE_SID.slice(0, 6)}…` : c.TWILIO_FROM || null, configured: c.SMS_PROVIDER === 'twilio' && !!c.TWILIO_ACCOUNT_SID && !!c.TWILIO_AUTH_TOKEN && !!(c.TWILIO_FROM || c.TWILIO_MESSAGING_SERVICE_SID) },
+      sms: c.SMS_PROVIDER === 'telnyx'
+        ? { provider: c.SMS_PROVIDER, from: c.TELNYX_FROM || (c.TELNYX_MESSAGING_PROFILE_ID ? `messaging profile ${c.TELNYX_MESSAGING_PROFILE_ID.slice(0, 8)}…` : null), configured: !!c.TELNYX_API_KEY && !!(c.TELNYX_FROM || c.TELNYX_MESSAGING_PROFILE_ID), webhookKey: !!c.TELNYX_PUBLIC_KEY }
+        : { provider: c.SMS_PROVIDER, from: c.TWILIO_MESSAGING_SERVICE_SID ? `messaging service ${c.TWILIO_MESSAGING_SERVICE_SID.slice(0, 6)}…` : c.TWILIO_FROM || null, configured: c.SMS_PROVIDER === 'twilio' && !!c.TWILIO_ACCOUNT_SID && !!c.TWILIO_AUTH_TOKEN && !!(c.TWILIO_FROM || c.TWILIO_MESSAGING_SERVICE_SID) },
       push: { provider: 'expo', accessToken: !!c.EXPO_ACCESS_TOKEN },
     };
   }
@@ -82,5 +84,5 @@ If you received it, ${b.channel === 'EMAIL' ? 'email' : 'SMS'} delivery is worki
 }
 
 @Global()
-@Module({ controllers: [NotificationsController, MessagingAdminController, TwilioWebhookController], providers: [NotificationsService, Senders, SmsOptOutService], exports: [NotificationsService] })
+@Module({ controllers: [NotificationsController, MessagingAdminController, TwilioWebhookController, TelnyxWebhookController], providers: [NotificationsService, Senders, SmsOptOutService], exports: [NotificationsService] })
 export class NotificationsModule {}
