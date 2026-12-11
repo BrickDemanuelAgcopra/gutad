@@ -118,7 +118,7 @@ export class AuthService {
     await this.audit.log({ actorId: userId, action: 'auth.step_up', entityType: 'user', entityId: userId });
   }
 
-  async register(input: { email: string; password: string; name?: string; phone?: string; marketingConsent?: boolean }, meta: SessionMeta = {}) {
+  async register(input: { email: string; password: string; name?: string; phone?: string; marketingConsent?: boolean; smsOptIn?: boolean }, meta: SessionMeta = {}) {
     const email = input.email.toLowerCase().trim();
     const [existing] = await this.db.select().from(users).where(eq(users.email, email)).limit(1);
     if (existing && !existing.isGuest) throw new ConflictException('Email already registered');
@@ -138,6 +138,13 @@ export class AuthService {
     }
     if (input.marketingConsent) {
       await this.db.insert(consents).values({ userId: user.id, purpose: 'marketing_email', granted: true, source: 'register' });
+    }
+    // "Text me updates" checkbox next to the phone field: record it and turn order/reservation texts on or off to match
+    if (input.smsOptIn !== undefined) {
+      await this.db.insert(consents).values({ userId: user.id, purpose: 'transactional_sms', granted: input.smsOptIn, source: 'register' });
+      const prefs = (user.notificationPrefs || {}) as Record<string, Record<string, boolean>>;
+      const notificationPrefs = { ...prefs, orders: { ...prefs.orders, sms: input.smsOptIn }, reservations: { ...prefs.reservations, sms: input.smsOptIn } };
+      [user] = await this.db.update(users).set({ notificationPrefs }).where(eq(users.id, user.id)).returning();
     }
     if (!user.emailVerifiedAt) await this.sendEmailVerification(user.id).catch(() => undefined);
     return this.startSession(user.id, ['pwd'], meta);

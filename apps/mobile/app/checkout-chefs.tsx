@@ -8,7 +8,7 @@ import { api, money, newIdempotencyKey } from '@/api';
 import { cartSubtotal, preferredSchedule, useCart, type Cart } from '@/cart';
 import { useApi, useSession } from '@/hooks';
 import { Button, C, Card, ErrorText, Input, Loading, Muted, s } from '@/ui';
-import { SmsNotice } from '@/legal';
+import { SmsOptIn } from '@/legal';
 import { DateSlotPicker, chefTermsText, hhmmLabel, ymdLabel, type ChefTerms } from '@/date-slot-picker';
 
 type Loc = { id: string; name: string; chefKitchen?: boolean; acceptsPickup: boolean; acceptsDelivery: boolean; timezone?: string };
@@ -94,7 +94,7 @@ export default function ChefCheckout() {
   const chefCarts = allChef.slice(0, MAX_CHEFS);
   const [tip, setTip] = useState(15);
   const [addr, setAddr] = useState<Addr>({ line1: '', city: '', region: '', postalCode: '', lat: 0, lng: 0 });
-  const [guest, setGuest] = useState({ name: '', email: '', phone: '' });
+  const [guest, setGuest] = useState({ name: '', email: '', phone: '', smsOptIn: false });
   const [card, setCard] = useState<CardToken | null>(null);
   const { data: cards } = useApi<{ id: string; brand: string | null; last4: string | null; isDefault: boolean }[]>(user ? '/me/payment-methods' : null, { deps: [user?.id] });
   const [savedId, setSavedId] = useState<string>('');
@@ -156,7 +156,7 @@ export default function ChefCheckout() {
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>{[0, 10, 15, 20].map((p) => <Button key={p} title={p ? `${p}%` : 'None'} variant={tip === p ? 'primary' : 'secondary'} onPress={() => setTip(p)} />)}</View>
       </Card>
       <Card title="Payment">
-        {!user && (<><Input label="Name" value={guest.name} onChangeText={(v) => setGuest({ ...guest, name: v })} /><Input label="Email" autoCapitalize="none" value={guest.email} onChangeText={(v) => setGuest({ ...guest, email: v })} /><Input label="Phone" value={guest.phone} onChangeText={(v) => setGuest({ ...guest, phone: v })} /><SmsNotice /></>)}
+        {!user && (<><Input label="Name" value={guest.name} onChangeText={(v) => setGuest({ ...guest, name: v })} /><Input label="Email" autoCapitalize="none" value={guest.email} onChangeText={(v) => setGuest({ ...guest, email: v })} /><Input label="Phone" value={guest.phone} onChangeText={(v) => setGuest({ ...guest, phone: v })} /><SmsOptIn checked={guest.smsOptIn} onChange={(v) => setGuest({ ...guest, smsOptIn: v })} /></>)}
         {user && !!cards?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>{cards.map((x) => <Button key={x.id} title={`${x.brand} •••• ${x.last4}`} variant={savedId === x.id ? 'primary' : 'secondary'} onPress={() => { setSavedId(x.id); setDeclined(false); }} />)}<Button title="Other card" variant={savedId === 'new' ? 'primary' : 'secondary'} onPress={() => setSavedId('new')} /></View>}
         {(!user || !cards?.length || savedId === 'new') && <CardField value={card} onChange={(t) => { setCard(t); setDeclined(false); }} />}
         {user && (!cards?.length || savedId === 'new') && <Button title={saveCard ? 'Will save this card ✓' : 'Save this card for next time'} variant="ghost" onPress={() => setSaveCard(!saveCard)} />}

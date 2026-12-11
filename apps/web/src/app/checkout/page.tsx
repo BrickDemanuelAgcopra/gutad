@@ -7,7 +7,7 @@ import { api, money, newIdempotencyKey, when } from '@/lib/api';
 import { cartSubtotal, useCart } from '@/lib/cart';
 import { useApi, useSession } from '@/lib/hooks';
 import { Alert, Button, Card, Input, Select, Textarea } from '@/components/ui';
-import { SmsNotice } from '@/components/legal';
+import { SmsOptIn } from '@/components/legal';
 import { CardField, type CardToken } from '@/components/card-field';
 import { DateSlotPicker, orderByLabel, preferredDate } from '@/components/date-slot-picker';
 
@@ -25,7 +25,7 @@ export default function CheckoutPage() {
   const [tip, setTip] = useState(15);
   const [promo, setPromo] = useState('');
   const [address, setAddress] = useState({ line1: '', city: '', region: '', postalCode: '', instructions: '', lat: 0, lng: 0 });
-  const [guest, setGuest] = useState({ name: '', email: '', phone: '' });
+  const [guest, setGuest] = useState({ name: '', email: '', phone: '', smsOptIn: false });
   const [card, setCard] = useState<CardToken | null>(null);
   const [savedCardId, setSavedCardId] = useState<string>('');
   const [saveCard, setSaveCard] = useState(false);
@@ -225,7 +225,7 @@ export default function CheckoutPage() {
               <Input label="Name" value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} />
               <Input label="Email" value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} />
               <Input label="Phone" value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} />
-              <SmsNotice className="sm:col-span-3" />
+              <SmsOptIn className="sm:col-span-3" checked={guest.smsOptIn} onChange={(v) => setGuest({ ...guest, smsOptIn: v })} />
               <p className="text-xs text-ink-500 sm:col-span-3">Checking out as a guest. <Link href="/account" className="underline">Sign in</Link> to save addresses and earn points.</p>
             </div>
           )}

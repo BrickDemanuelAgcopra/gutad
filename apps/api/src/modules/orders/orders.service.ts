@@ -31,7 +31,7 @@ export interface CheckoutInput {
   paymentMethodId?: string | null;
   /** a saved card (payment_methods.id) of the signed-in customer */
   savedPaymentMethodId?: string | null;
-  guest?: { name: string; email: string; phone?: string } | null;
+  guest?: { name: string; email: string; phone?: string; smsOptIn?: boolean } | null;
   specialInstructions?: string;
   idempotencyKey?: string;
   groupOrderId?: string | null;
@@ -213,6 +213,7 @@ export class OrdersService {
         guestName: input.guest?.name ?? null,
         guestEmail: input.guest?.email ?? null,
         guestPhone: input.guest?.phone ?? null,
+        guestSmsOptIn: input.guest?.smsOptIn ?? true,
         channel: q.channel,
         fulfillmentType: q.fulfillmentType,
         status: 'SUBMITTED',

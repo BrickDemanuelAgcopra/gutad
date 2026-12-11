@@ -8,7 +8,7 @@ import { cartSubtotal, useCart, type Cart } from '@/lib/cart';
 import { useApi, useSession } from '@/lib/hooks';
 import { Alert, Button, Card, Input, Select } from '@/components/ui';
 import { CardField, type CardToken } from '@/components/card-field';
-import { SmsNotice } from '@/components/legal';
+import { SmsOptIn } from '@/components/legal';
 import { DateSlotPicker, orderByLabel, type DateSlot } from '@/components/date-slot-picker';
 
 type Fulfillment = 'PICKUP' | 'DELIVERY';
@@ -42,7 +42,7 @@ export default function ChefsCheckoutPage() {
   const [address, setAddress] = useState({ line1: '', city: '', region: '', postalCode: '', instructions: '', lat: 0, lng: 0 });
   const [tip, setTip] = useState(15);
   const [quotes, setQuotes] = useState<Record<string, ChefQuote | null>>({});
-  const [guest, setGuest] = useState({ name: '', email: '', phone: '' });
+  const [guest, setGuest] = useState({ name: '', email: '', phone: '', smsOptIn: false });
   const [card, setCard] = useState<CardToken | null>(null);
   const [savedCardId, setSavedCardId] = useState('');
   const { data: cards } = useApi<{ id: string; brand: string | null; last4: string | null; isDefault: boolean }[]>(user ? '/me/payment-methods' : null);
@@ -104,7 +104,7 @@ export default function ChefsCheckoutPage() {
           <ul className="space-y-1 text-sm">{chefCarts.map((c) => <li key={c.locationId} className="flex justify-between"><span className="truncate pr-2">{c.locationName}</span><span>{quotes[c.locationId!] ? money(quotes[c.locationId!]!.totalCents) : '—'}</span></li>)}</ul>
           <div className="mt-2 flex justify-between border-t border-ink-100 pt-2 text-base font-semibold"><span>{chefCarts.length} deliveries</span><span>{ready4pay ? money(total) : '—'}</span></div>
           <div className="mt-4 space-y-2">
-            {!user && (<><Input label="Name" value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} /><Input label="Email" value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} /><Input label="Phone" value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} /><SmsNotice /></>)}
+            {!user && (<><Input label="Name" value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} /><Input label="Email" value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} /><Input label="Phone" value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} /><SmsOptIn checked={guest.smsOptIn} onChange={(v) => setGuest({ ...guest, smsOptIn: v })} /></>)}
             {user && !!cards?.length && <Select label="Pay with" value={savedCardId} onChange={(e) => setSavedCardId(e.target.value)}>{cards.map((c) => <option key={c.id} value={c.id}>{c.brand} •••• {c.last4}</option>)}<option value="new">A different card</option></Select>}
             {(!user || !cards?.length || savedCardId === 'new') && <CardField value={card} onChange={setCard} />}
           </div>

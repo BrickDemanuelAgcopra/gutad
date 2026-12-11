@@ -42,7 +42,7 @@ export default function TermsPage() {
           body: (
             <>
               <p><b>Program:</b> Gutad order, delivery, reservation and account notifications.</p>
-              <p><b>Consent:</b> by providing your mobile number at checkout, when booking, or in your account, you agree to receive transactional text messages from Gutad about your orders, deliveries, reservations, waitlist status, tickets and account security. Marketing texts are sent only if you separately opt in. Consent is not a condition of purchase.</p>
+              <p><b>Consent:</b> you opt in by entering your mobile number and ticking &quot;Text me updates about my orders and reservations&quot; when you create an account, check out as a guest or book a table (see <Link className="underline" href="/sms">how to opt in</Link>). You then receive transactional text messages from Gutad about your orders, deliveries, reservations, waitlist status, tickets and account security. Couriers agree to texts about their application, delivery offers and active deliveries when they give their number in courier onboarding. Marketing texts are sent only if you separately opt in. Consent is not a condition of purchase.</p>
               <p><b>Frequency:</b> message frequency varies with your activity, typically a few messages per order or reservation.</p>
               <p><b>Cost:</b> message and data rates may apply. Gutad does not charge for text messages.</p>
               <p><b>Opt out:</b> reply <b>STOP</b> to any message to stop receiving texts. You will get one confirmation message and no more texts unless you reply <b>START</b>. You can also turn texts off under Account → Notifications.</p>

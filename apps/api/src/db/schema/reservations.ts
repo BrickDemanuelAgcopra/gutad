@@ -120,6 +120,8 @@ export const reservations = pgTable(
     holdExpiresAt: ts('hold_expires_at'),
     guestName: text('guest_name').notNull(),
     guestPhone: text('guest_phone'),
+    /** Guest ticked "text me updates" when booking (default true for older app builds). */
+    guestSmsOptIn: boolean('guest_sms_opt_in').notNull().default(true),
     guestEmail: text('guest_email'),
     notes: text('notes'),
     occasion: text('occasion'),

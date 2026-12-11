@@ -16,6 +16,7 @@ const RegisterDto = z.object({
   name: z.string().min(1).optional(),
   phone: z.string().optional(),
   marketingConsent: z.boolean().optional(),
+  smsOptIn: z.boolean().optional(),
 });
 const LoginDto = z.object({ email: z.string().email(), password: z.string() });
 const GuestDto = z.object({ email: z.string().email(), name: z.string().optional(), phone: z.string().optional() });

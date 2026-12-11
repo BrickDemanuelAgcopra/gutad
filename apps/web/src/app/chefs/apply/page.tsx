@@ -206,7 +206,7 @@ function DataStep({ step, app, cfg, onSaved }: StepProps) {
         ) : (
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={!!v.agreed} onChange={(e) => set({ agreed: e.target.checked })} /> I have read and accept the Bestie Partner Agreement and the <Link href="/terms" className="underline">Terms</Link>.</label>
         )}
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={!!v.smsConsent} onChange={(e) => set({ smsConsent: e.target.checked })} /> Text me order and request alerts (message rates may apply; reply STOP to opt out).</label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={!!v.smsConsent} onChange={(e) => set({ smsConsent: e.target.checked })} /> <span>Text me alerts about new orders and customer requests for my kitchen.<span className="mt-0.5 block text-xs leading-relaxed text-ink-500">You agree to receive texts from Gutad about your kitchen&apos;s orders, customer requests and account. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not required to sell on Gutad. See our <Link className="underline" href="/terms#sms">SMS terms</Link> and <Link className="underline" href="/privacy#sms">Privacy Policy</Link>.</span></span></label>
       </div>
     );
 

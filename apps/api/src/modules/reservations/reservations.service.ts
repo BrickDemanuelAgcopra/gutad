@@ -159,7 +159,7 @@ export class ReservationsService {
    * Tables are assigned inside a transaction with a per-location advisory lock so two simultaneous bookings and a
    * walk-in cannot oversell overlapping tables.
    */
-  async book(user: JwtPayload | null, input: { locationId: string; startAt: string; partySize: number; guestName: string; guestEmail?: string; guestPhone?: string; notes?: string; occasion?: string; channel?: Channel; paymentMethodId?: string; idempotencyKey?: string }) {
+  async book(user: JwtPayload | null, input: { locationId: string; startAt: string; partySize: number; guestName: string; guestEmail?: string; guestPhone?: string; smsOptIn?: boolean; notes?: string; occasion?: string; channel?: Channel; paymentMethodId?: string; idempotencyKey?: string }) {
     if (input.idempotencyKey) {
       const [ex] = await this.db.select().from(reservations).where(eq(reservations.idempotencyKey, input.idempotencyKey)).limit(1);
       if (ex) return this.present(ex.id);
@@ -189,7 +189,7 @@ export class ReservationsService {
       const requiresPayment = (needsCard || depositCents > 0) && !input.paymentMethodId;
       const [r] = await tx
         .insert(reservations)
-        .values({ locationId: loc.id, userId: user?.sub ?? null, channel, status: requiresPayment ? 'HELD' : 'CONFIRMED', confirmationCode: `R${shortCode(6)}`, partySize: input.partySize, startAt, endAt, holdExpiresAt: requiresPayment ? addMinutes(new Date(), holdMinutes) : null, guestName: input.guestName, guestEmail: input.guestEmail ?? user?.email ?? null, guestPhone: input.guestPhone ?? null, notes: input.notes ?? null, occasion: input.occasion ?? null, depositCents, idempotencyKey: input.idempotencyKey ?? null })
+        .values({ locationId: loc.id, userId: user?.sub ?? null, channel, status: requiresPayment ? 'HELD' : 'CONFIRMED', confirmationCode: `R${shortCode(6)}`, partySize: input.partySize, startAt, endAt, holdExpiresAt: requiresPayment ? addMinutes(new Date(), holdMinutes) : null, guestName: input.guestName, guestEmail: input.guestEmail ?? user?.email ?? null, guestPhone: input.guestPhone ?? null, guestSmsOptIn: input.smsOptIn ?? true, notes: input.notes ?? null, occasion: input.occasion ?? null, depositCents, idempotencyKey: input.idempotencyKey ?? null })
         .returning();
       await tx.insert(reservationTables).values(tableIds.map((tableId) => ({ reservationId: r.id, tableId })));
       await tx.insert(reservationEvents).values({ reservationId: r.id, type: requiresPayment ? 'HELD' : 'CONFIRMED', actorId: user?.sub ?? null, data: { channel, tableIds } });
@@ -537,7 +537,7 @@ export class ReservationsService {
       const hours = p?.reminderHoursBefore ?? 24;
       if (r.startAt > addMinutes(now, hours * 60)) continue;
       await this.db.update(reservations).set({ reminderSentAt: now }).where(eq(reservations.id, r.id));
-      await this.outbox.publish('reservation.reminder', r.id, { confirmationCode: r.confirmationCode, userId: r.userId, email: r.guestEmail, phone: r.guestPhone, startAt: r.startAt, locationName: loc.name });
+      await this.outbox.publish('reservation.reminder', r.id, { confirmationCode: r.confirmationCode, userId: r.userId, email: r.guestEmail, phone: r.guestSmsOptIn ? r.guestPhone : null, startAt: r.startAt, locationName: loc.name });
       n++;
     }
     return n;

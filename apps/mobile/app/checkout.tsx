@@ -9,7 +9,7 @@ import { cartSubtotal, preferredSchedule, useCart } from '@/cart';
 import { useApi } from '@/hooks';
 import { useSession } from '@/hooks';
 import { Button, C, Card, ErrorText, Input, Muted, s } from '@/ui';
-import { SmsNotice } from '@/legal';
+import { SmsOptIn } from '@/legal';
 import { DateSlotPicker, chefTermsText, type ChefTerms } from '@/date-slot-picker';
 
 const BLOCKED: Record<string, string> = { KITCHEN_BUSY: 'The kitchen is at capacity right now. Try again shortly or order for later.', PAUSED: 'This restaurant has paused new orders for a moment.', CLOSED: 'This restaurant is closed right now.', SCHEDULE_TOO_SOON: 'That time is too soon for the kitchen.', SLOT_FULL: 'That time slot is full.', DELIVERY_UNAVAILABLE: 'Delivery is not available to this address right now. Try pickup.', ITEM_UNAVAILABLE: 'Something in your cart is no longer available.', SEPARATE_ORDER_REQUIRED: 'Items from different places need separate orders.', ACCOUNT_RESTRICTED: 'Ordering is paused on your account. See Account for details.', CHEF_QUOTE_QUANTITY: 'The quantity of a chef’s quote can’t change. Remove it and add it again from your request.', CHEF_QUOTE_DATE: 'This quote is for a set day and time. Pick the date the chef quoted.', CHEF_QUOTE_EXPIRED: 'This quote has expired. Ask the chef for a new one from your request.', CHEF_QUOTE_USED: 'This quote was already used for an order.', SCHEDULE_REQUIRED: 'Chef dishes are cooked to order. Pick a cooking day and time.', CHEF_CUTOFF_PASSED: 'Ordering for that day has closed. Pick another date.', CHEF_NOT_COOKING: 'The chef isn’t cooking that day. Pick another date.', CHEF_PAUSED: 'The chef is away that day. Pick another date.', CHEF_TOO_FAR: 'That date isn’t open for orders yet. Pick an earlier date.', CHEF_TIME_UNAVAILABLE: 'That time isn’t available. Pick another time.', DISH_CAPACITY_FULL: 'A dish in your cart just sold out for that day. Pick another date or lower the quantity.', KITCHEN_CAPACITY_FULL: 'The chef is fully booked that day. Pick another date.' };
@@ -28,7 +28,7 @@ export default function Checkout() {
   const [promo, setPromo] = useState('');
   const [useGift, setUseGift] = useState(false);
   const [addr, setAddr] = useState({ line1: '', city: '', region: '', postalCode: '', lat: 0, lng: 0 });
-  const [guest, setGuest] = useState({ name: '', email: '', phone: '' });
+  const [guest, setGuest] = useState({ name: '', email: '', phone: '', smsOptIn: false });
   const [card, setCard] = useState<CardToken | null>(null);
   const { data: gifts } = useApi<{ balanceCents: number }>(user ? '/me/gift-cards' : null, { deps: [user?.id] });
   const { data: cards } = useApi<{ id: string; brand: string | null; last4: string | null; isDefault: boolean }[]>(user ? '/me/payment-methods' : null, { deps: [user?.id] });
@@ -155,7 +155,7 @@ export default function Checkout() {
         {!!gifts?.balanceCents && <Button title={useGift ? `Using gift balance (${money(gifts.balanceCents)}) ✓` : `Use gift balance (${money(gifts.balanceCents)})`} variant={useGift ? 'primary' : 'secondary'} onPress={() => setUseGift(!useGift)} />}
       </Card>
       <Card title="Payment">
-        {!user && (<><Input label="Name" value={guest.name} onChangeText={(v) => setGuest({ ...guest, name: v })} /><Input label="Email" autoCapitalize="none" value={guest.email} onChangeText={(v) => setGuest({ ...guest, email: v })} /><Input label="Phone" value={guest.phone} onChangeText={(v) => setGuest({ ...guest, phone: v })} /><SmsNotice /></>)}
+        {!user && (<><Input label="Name" value={guest.name} onChangeText={(v) => setGuest({ ...guest, name: v })} /><Input label="Email" autoCapitalize="none" value={guest.email} onChangeText={(v) => setGuest({ ...guest, email: v })} /><Input label="Phone" value={guest.phone} onChangeText={(v) => setGuest({ ...guest, phone: v })} /><SmsOptIn checked={guest.smsOptIn} onChange={(v) => setGuest({ ...guest, smsOptIn: v })} /></>)}
         {user && !!cards?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>{cards.map((c) => <Button key={c.id} title={`${c.brand} •••• ${c.last4}`} variant={savedId === c.id ? 'primary' : 'secondary'} onPress={() => { setSavedId(c.id); setDeclined(false); }} />)}<Button title="Other card" variant={savedId === 'new' ? 'primary' : 'secondary'} onPress={() => setSavedId('new')} /></View>}
         {(!user || !cards?.length || savedId === 'new') && <CardField value={card} onChange={(t) => { setCard(t); setDeclined(false); }} />}
         {user && (!cards?.length || savedId === 'new') && <Button title={saveCard ? 'Will save this card ✓' : 'Save this card for next time'} variant="ghost" onPress={() => setSaveCard(!saveCard)} />}

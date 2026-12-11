@@ -29,6 +29,8 @@ export const orders = pgTable(
     guestName: text('guest_name'),
     guestEmail: text('guest_email'),
     guestPhone: text('guest_phone'),
+    /** Guest ticked "text me updates" at checkout. Default true covers older app builds that only showed the consent notice. */
+    guestSmsOptIn: boolean('guest_sms_opt_in').notNull().default(true),
     channel: channelEnum('channel').notNull(),
     fulfillmentType: fulfillmentTypeEnum('fulfillment_type').notNull(),
     status: orderStatusEnum('status').notNull().default('SUBMITTED'),

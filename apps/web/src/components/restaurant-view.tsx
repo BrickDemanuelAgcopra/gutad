@@ -8,7 +8,7 @@ import { useApi, useSession } from '@/lib/hooks';
 import { useCart } from '@/lib/cart';
 import { Alert, Badge, Button, Card, Input, Modal, Select, Tabs, Textarea, Spinner, Empty } from './ui';
 import { GBadge, MadeAtGutad } from './made-at-gutad';
-import { SmsNotice } from './legal';
+import { SmsOptIn } from './legal';
 
 type PublicMenu = MenuDto & { brand?: { id: string; slug: string; name: string; description: string | null } | null };
 
@@ -258,7 +258,7 @@ export function ReserveTab({ loc, channel, compact }: { loc: LocationPage; chann
   const [date, setDate] = useState(new Date(today.getTime() + 86400000).toISOString().slice(0, 10));
   const [party, setParty] = useState(2);
   const [slot, setSlot] = useState<{ time: string; iso: string } | null>(null);
-  const [form, setForm] = useState({ guestName: '', guestEmail: '', guestPhone: '', notes: '', occasion: '' });
+  const [form, setForm] = useState({ guestName: '', guestEmail: '', guestPhone: '', smsOptIn: false, notes: '', occasion: '' });
   const [card, setCard] = useState<CardToken | null>(null);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -305,7 +305,7 @@ export function ReserveTab({ loc, channel, compact }: { loc: LocationPage; chann
           <Input label="Name" value={form.guestName} onChange={(e) => setForm({ ...form, guestName: e.target.value })} />
           <Input label="Email" type="email" value={form.guestEmail} onChange={(e) => setForm({ ...form, guestEmail: e.target.value })} />
           <Input label="Phone" value={form.guestPhone} onChange={(e) => setForm({ ...form, guestPhone: e.target.value })} />
-          <SmsNotice />
+          <SmsOptIn checked={form.smsOptIn} onChange={(v) => setForm({ ...form, smsOptIn: v })} />
           <Input label="Occasion (optional)" value={form.occasion} onChange={(e) => setForm({ ...form, occasion: e.target.value })} />
           <Textarea label="Notes" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           {needsCard && <CardField label="Card (guarantee only — not charged unless no-show)" value={card} onChange={setCard} />}

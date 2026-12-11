@@ -6,7 +6,7 @@ import { api, money, when } from '@/api';
 import { ConfirmHold } from '@/hold';
 import { useApi, useSession } from '@/hooks';
 import { Button, C, Card, ErrorText, Input, Loading, Muted, s } from '@/ui';
-import { SmsNotice } from '@/legal';
+import { SmsOptIn } from '@/legal';
 
 export default function Reserve() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -15,7 +15,7 @@ export default function Reserve() {
   const [date, setDate] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
   const [party, setParty] = useState(2);
   const [slot, setSlot] = useState<{ time: string; iso: string } | null>(null);
-  const [f, setF] = useState({ guestName: user?.name || '', guestEmail: user?.email || '', guestPhone: '', notes: '' });
+  const [f, setF] = useState({ guestName: user?.name || '', guestEmail: user?.email || '', guestPhone: '', smsOptIn: false, notes: '' });
   const [card, setCard] = useState<CardToken | null>(null);
   const [done, setDone] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +33,7 @@ export default function Reserve() {
         <Input label="Name" value={f.guestName} onChangeText={(v) => setF({ ...f, guestName: v })} />
         <Input label="Email" autoCapitalize="none" value={f.guestEmail} onChangeText={(v) => setF({ ...f, guestEmail: v })} />
         <Input label="Phone" value={f.guestPhone} onChangeText={(v) => setF({ ...f, guestPhone: v })} />
-        <SmsNotice />
+        <SmsOptIn checked={f.smsOptIn} onChange={(v) => setF({ ...f, smsOptIn: v })} />
         <Input label="Notes" value={f.notes} onChangeText={(v) => setF({ ...f, notes: v })} />
         {needsCard && <CardField value={card} onChange={setCard} />}
         <ErrorText msg={error} />

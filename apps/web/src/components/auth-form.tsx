@@ -4,13 +4,13 @@ import type { AuthResponse, MfaChallenge } from '@gutad/shared';
 import { api, session } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 import { Alert, Button, Card, Input } from '@/components/ui';
-import { SmsNotice } from '@/components/legal';
+import { SmsOptIn } from '@/components/legal';
 
 /** Sign in / create account / recover, with MFA and SSO. `audience="courier"` drops the customer-only bits: restaurant marketing opt-in and demo-account hints. */
 export function AuthForm({ initialMode = 'login', title, audience = 'customer' }: { initialMode?: 'login' | 'register'; title?: string; audience?: 'customer' | 'courier' } = {}) {
   const customer = audience === 'customer';
   const [mode, setMode] = useState<'login' | 'register' | 'recover'>(initialMode);
-  const [f, setF] = useState({ email: '', password: '', name: '', phone: '', marketingConsent: false });
+  const [f, setF] = useState({ email: '', password: '', name: '', phone: '', marketingConsent: false, smsOptIn: false });
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export function AuthForm({ initialMode = 'login', title, audience = 'customer' }
           <Input label="Email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
           {mode !== 'recover' && <Input label="Password" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && submit()} />}
           {mode === 'register' && <Input label="Phone (for SMS updates)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />}
-          {mode === 'register' && <SmsNotice />}
+          {mode === 'register' && <SmsOptIn checked={f.smsOptIn} onChange={(v) => setF({ ...f, smsOptIn: v })} />}
           {mode === 'register' && customer && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.marketingConsent} onChange={(e) => setF({ ...f, marketingConsent: e.target.checked })} /> Send me offers from restaurants I order from</label>}
           {error && <Alert>{error}</Alert>}
           {info && <Alert tone="info">{info}</Alert>}

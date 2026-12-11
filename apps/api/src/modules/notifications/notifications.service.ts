@@ -153,8 +153,9 @@ export class NotificationsService {
     // fall back to the order's guest contact when the event carries only an order id
     const orderId = (p.orderId as string) || (topic.startsWith('order.') ? aggregateId : null);
     if (orderId) {
-      const [o] = await this.db.select({ userId: orders.userId, guestEmail: orders.guestEmail, guestPhone: orders.guestPhone }).from(orders).where(eq(orders.id, orderId)).limit(1);
-      if (o) return { userId: o.userId, email: o.guestEmail, phone: o.guestPhone };
+      const [o] = await this.db.select({ userId: orders.userId, guestEmail: orders.guestEmail, guestPhone: orders.guestPhone, guestSmsOptIn: orders.guestSmsOptIn }).from(orders).where(eq(orders.id, orderId)).limit(1);
+      // a guest who left "text me updates" unticked gave the number for contact only (courier, restaurant), not for texts
+      if (o) return { userId: o.userId, email: o.guestEmail, phone: o.guestSmsOptIn ? o.guestPhone : null };
     }
     return { userId: null, email: null, phone: null };
   }
