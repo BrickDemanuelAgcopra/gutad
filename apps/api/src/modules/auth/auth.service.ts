@@ -143,7 +143,7 @@ export class AuthService {
     if (input.smsOptIn !== undefined) {
       await this.db.insert(consents).values({ userId: user.id, purpose: 'transactional_sms', granted: input.smsOptIn, source: 'register' });
       const prefs = (user.notificationPrefs || {}) as Record<string, Record<string, boolean>>;
-      const notificationPrefs = { ...prefs, orders: { ...prefs.orders, sms: input.smsOptIn }, reservations: { ...prefs.reservations, sms: input.smsOptIn } };
+      const notificationPrefs = { ...prefs, orders: { ...prefs.orders, sms: input.smsOptIn }, reservations: { ...prefs.reservations, sms: input.smsOptIn }, account: { ...prefs.account, sms: input.smsOptIn } };
       [user] = await this.db.update(users).set({ notificationPrefs }).where(eq(users.id, user.id)).returning();
     }
     if (!user.emailVerifiedAt) await this.sendEmailVerification(user.id).catch(() => undefined);

@@ -45,9 +45,14 @@ export class NotifyService {
       }
     }
     // 10.5 — per-topic channel choices; in-app is always delivered and account/security messages are never suppressed
-    const topic = kind === 'MARKETING' ? 'marketing' : input.template.startsWith('reservation') ? 'reservations' : input.template.startsWith('order') || input.template.startsWith('delivery') || input.template.startsWith('payment') ? 'orders' : 'account';
+    // chef.* messages to a chef sit under their own 'chef' topic (texts only with the application's opt-in); chef request updates to the customer count as orders
+    const chefMsg = input.template.startsWith('chef.');
+    const topic = kind === 'MARKETING' ? 'marketing' : chefMsg ? ((input.payload as { audience?: string } | undefined)?.audience === 'customer' ? 'orders' : 'chef') : input.template.startsWith('reservation') ? 'reservations' : input.template.startsWith('order') || input.template.startsWith('delivery') || input.template.startsWith('payment') ? 'orders' : 'account';
     const pref = prefs[topic] || {};
-    const allowed = (c: NotifyChannel) => c === 'IN_APP' || topic === 'account' || (c === 'EMAIL' ? pref.email !== false : c === 'SMS' ? pref.sms !== false : pref.push !== false);
+    // texts always need consent: account/chef email and push are never suppressed, but SMS follows the person's choice (chef texts are opt-in, off unless ticked)
+    const allowed = (c: NotifyChannel) =>
+      c === 'IN_APP' ||
+      (c === 'SMS' ? (topic === 'chef' ? pref.sms === true : pref.sms !== false) : topic === 'account' || topic === 'chef' || (c === 'EMAIL' ? pref.email !== false : pref.push !== false));
     const channels = (input.channels || ['EMAIL', 'PUSH', 'IN_APP', ...(phone ? (['SMS'] as NotifyChannel[]) : [])]).filter(allowed);
     const rows: (typeof notifications.$inferInsert)[] = [];
     for (const channel of channels) {

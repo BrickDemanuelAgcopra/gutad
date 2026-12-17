@@ -246,6 +246,13 @@
       "when": 1796992698014,
       "tag": "0034_guest_sms_opt_in",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797474910718,
+      "tag": "0035_chef_sms_prefs",
+      "breakpoints": true
     }
   ]
 }

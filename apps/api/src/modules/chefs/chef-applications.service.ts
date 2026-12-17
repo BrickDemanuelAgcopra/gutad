@@ -11,7 +11,7 @@ import {
   type ChefStepKey,
 } from '@gutad/shared';
 import { DB, Db } from '../../db/db.module';
-import { chefApplications, chefDocRequirements, chefDocuments, chefProfiles, legalSellers, locations, openingHours, organizations, orgMemberships, users } from '../../db/schema';
+import { chefApplications, chefDocRequirements, chefDocuments, chefProfiles, consents, legalSellers, locations, openingHours, organizations, orgMemberships, users } from '../../db/schema';
 import { assertCan, can, isPlatformStaff, JwtPayload } from '../../common/auth';
 import { AuditService } from '../../core/audit.service';
 import { NotifyService } from '../../core/notify.service';
@@ -131,6 +131,13 @@ export class ChefApplicationsService {
     if (step === 'menu') for (const d of ((next.dishes as { photoFileId?: string }[]) || [])) await this.files.assertOwnPhoto(user, d.photoFileId);
     if (step === 'kitchen' && typeof next.region === 'string') next.region = next.region.toUpperCase().trim();
     data[step] = next;
+    // "Text me alerts about new orders and customer requests" drives the chef's SMS topic; record each change as consent
+    if (step === 'account' && typeof patch.smsConsent === 'boolean' && patch.smsConsent !== (a.data as ChefApplicationData | null)?.account?.smsConsent) {
+      const [u] = await this.db.select({ prefs: users.notificationPrefs }).from(users).where(eq(users.id, user.sub)).limit(1);
+      const prefs = (u?.prefs || {}) as Record<string, Record<string, boolean>>;
+      await this.db.update(users).set({ notificationPrefs: { ...prefs, chef: { ...prefs.chef, sms: patch.smsConsent } } }).where(eq(users.id, user.sub));
+      await this.db.insert(consents).values({ userId: user.sub, purpose: 'chef_sms', granted: patch.smsConsent, source: 'chef_application' });
+    }
     const d = data as ChefApplicationData;
     const [row] = await this.db
       .update(chefApplications)
